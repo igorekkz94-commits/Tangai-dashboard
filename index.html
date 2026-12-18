@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Coffee B2B Analytics</title>
+  <title>Coffee B2B Analytics Pro</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -15,12 +15,15 @@
 
   <header class="border-b border-slate-700 bg-slate-900/80 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
     <div>
-      <h1 class="text-xl font-bold text-amber-400">☕ CoffeeB2B Analytics</h1>
-      <p class="text-xs text-slate-400">Оптовые поставки и сервис для HoReCa</p>
+      <h1 class="text-xl font-bold text-amber-400">☕ CoffeeB2B Analytics Pro</h1>
+      <p class="text-xs text-slate-400">Оптовые поставки, сервис, аренда и логистика</p>
     </div>
     <div class="flex items-center gap-3">
+      <button onclick="generateReport()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm px-4 py-2 rounded-lg transition shadow-sm">
+        ⚡ Сформировать экспресс-отчёт
+      </button>
       <label class="cursor-pointer bg-amber-500 hover:bg-amber-600 text-slate-950 font-medium text-sm px-4 py-2 rounded-lg transition">
-        Загрузить выгрузку (CSV/JSON)
+        Загрузить выгрузку
         <input type="file" id="fileUpload" accept=".csv,.json" class="hidden" />
       </label>
       <span id="syncStatus" class="text-xs text-slate-400 bg-slate-800 px-3 py-1.5 rounded-md border border-slate-700">
@@ -31,20 +34,21 @@
 
   <nav class="px-6 pt-4 flex gap-2 border-b border-slate-800 overflow-x-auto">
     <button onclick="switchTab('overview')" id="tab-overview" class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg bg-slate-800 text-amber-400 border border-b-0 border-slate-700">Обзор</button>
-    <button onclick="switchTab('inventory')" id="tab-inventory" class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg text-slate-400 hover:text-slate-200">Склад и остатки</button>
-    <button onclick="switchTab('service')" id="tab-service" class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg text-slate-400 hover:text-slate-200">Сервис и аренда</button>
+    <button onclick="switchTab('inventory')" id="tab-inventory" class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg text-slate-400 hover:text-slate-200">Склад и ABCD-анализ</button>
+    <button onclick="switchTab('logistics')" id="tab-logistics" class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg text-slate-400 hover:text-slate-200">Логистика «В пути»</button>
+    <button onclick="switchTab('service')" id="tab-service" class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg text-slate-400 hover:text-slate-200">Сервис и парк оборудования</button>
     <button onclick="switchTab('orders')" id="tab-orders" class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg text-slate-400 hover:text-slate-200">Заказы и дебиторка</button>
   </nav>
 
   <main class="p-6 flex-1 max-w-7xl w-full mx-auto space-y-6">
 
-    <!-- Вкладка: ОБЗОР -->
+    <!-- ОБЗОР -->
     <section id="section-overview" class="space-y-6">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="card p-5">
-          <p class="text-xs text-slate-400 uppercase tracking-wider">Выручка (месяц)</p>
-          <p class="text-2xl font-bold mt-1" id="kpi-revenue">4 820 000 ₽</p>
-          <p class="text-xs text-emerald-400 mt-1">▲ +12.4% к прошлому</p>
+          <p class="text-xs text-slate-400 uppercase tracking-wider">Выручка (месяц + Аренда)</p>
+          <p class="text-2xl font-bold mt-1" id="kpi-revenue">4 985 000 ₽</p>
+          <p class="text-xs text-emerald-400 mt-1">▲ +14.2% к прошлому</p>
         </div>
         <div class="card p-5">
           <p class="text-xs text-slate-400 uppercase tracking-wider">Активных точек (HoReCa)</p>
@@ -65,7 +69,7 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="card p-5 lg:col-span-2">
-          <h2 class="text-sm font-semibold text-slate-200 mb-4">Динамика продаж по категориям (тыс. ₽)</h2>
+          <h2 class="text-sm font-semibold text-slate-200 mb-4">Динамика продаж и аренды (тыс. ₽)</h2>
           <canvas id="salesChart" height="110"></canvas>
         </div>
         <div class="card p-5">
@@ -75,19 +79,19 @@
       </div>
     </section>
 
-    <!-- Вкладка: СКЛАД -->
+    <!-- СКЛАД И ABC/D -->
     <section id="section-inventory" class="hidden space-y-4">
       <div class="card overflow-hidden">
         <div class="p-4 border-b border-slate-700 flex justify-between items-center">
-          <h2 class="font-semibold">Остатки на складе, аналитика и ABC</h2>
-          <span class="text-xs text-slate-400">Позиций: <span id="inv-count">5</span></span>
+          <h2 class="font-semibold">Складские остатки и ABCD-анализ</h2>
+          <span class="text-xs text-slate-400">Позиций: <span id="inv-count">6</span></span>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-left">
             <thead class="bg-slate-800/80 text-slate-400 uppercase text-xs">
               <tr>
                 <th class="px-4 py-3">SKU / Товар</th>
-                <th class="px-4 py-3">ABC-класс</th>
+                <th class="px-4 py-3">Класс анализа</th>
                 <th class="px-4 py-3">Остаток</th>
                 <th class="px-4 py-3">Мин. порог</th>
                 <th class="px-4 py-3">Расход/мес</th>
@@ -101,31 +105,59 @@
       </div>
     </section>
 
-    <!-- Вкладка: СЕРВИС И АРЕНДА -->
-    <section id="section-service" class="hidden space-y-4">
+    <!-- ЛОГИСТИКА -->
+    <section id="section-logistics" class="hidden space-y-4">
       <div class="card overflow-hidden">
-        <div class="p-4 border-b border-slate-700 flex justify-between items-center">
-          <h2 class="font-semibold">Сервис, ремонт и контроль аренды оборудования</h2>
-          <button onclick="addMockTicket()" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-md">+ Тестовая заявка</button>
+        <div class="p-4 border-b border-slate-700">
+          <h2 class="font-semibold">Поставки в пути (График отгрузок от обжарщиков)</h2>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-left">
             <thead class="bg-slate-800/80 text-slate-400 uppercase text-xs">
               <tr>
-                <th class="px-4 py-3">№</th>
-                <th class="px-4 py-3">Клиент / Ресторан</th>
-                <th class="px-4 py-3">Оборудование / Проблема</th>
-                <th class="px-4 py-3">План / Факт (кг/мес)</th>
-                <th class="px-4 py-3">Статус аренды</th>
+                <th class="px-4 py-3">№ Рейса</th>
+                <th class="px-4 py-3">Товар / Груз</th>
+                <th class="px-4 py-3">Объем</th>
+                <th class="px-4 py-3">Поставщик</th>
+                <th class="px-4 py-3">Ожидаемая дата</th>
+                <th class="px-4 py-3">Статус</th>
               </tr>
             </thead>
-            <tbody id="serviceTable" class="divide-y divide-slate-800"></tbody>
+            <tbody id="logisticsTable" class="divide-y divide-slate-800"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- Вкладка: ЗАКАЗЫ И ДЕБИТОРКА -->
+    <!-- СЕРВИС И ОБОРУДОВАНИЕ -->
+    <section id="section-service" class="hidden space-y-4">
+      <div class="card overflow-hidden">
+        <div class="p-4 border-b border-slate-700 flex justify-between items-center">
+          <div>
+            <h2 class="font-semibold">Парк оборудования, серийные номера и ТО</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Внесите правки — данные сохранятся</p>
+          </div>
+          <button onclick="addEquipment()" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-md">+ Добавить аппарат (ТО)</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-800/80 text-slate-400 uppercase text-xs">
+              <tr>
+                <th class="px-4 py-3">ID Точки</th>
+                <th class="px-4 py-3">Модель оборудования</th>
+                <th class="px-4 py-3">Серийный номер</th>
+                <th class="px-4 py-3">План / Факт (кг/мес)</th>
+                <th class="px-4 py-3">Статус аренды</th>
+                <th class="px-4 py-3">Действия</th>
+              </tr>
+            </thead>
+            <tbody id="equipmentTable" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ЗАКАЗЫ И ДЕБИТОРКА -->
     <section id="section-orders" class="hidden space-y-4">
       <div class="card overflow-hidden">
         <div class="p-4 border-b border-slate-700 flex justify-between items-center">
@@ -136,7 +168,7 @@
           <table class="w-full text-sm text-left">
             <thead class="bg-slate-800/80 text-slate-400 uppercase text-xs">
               <tr>
-                <th class="px-4 py-3">Клиент</th>
+                <th class="px-4 py-3">ID Точки</th>
                 <th class="px-4 py-3">Неоплаченных заказов</th>
                 <th class="px-4 py-3">Новая заявка</th>
                 <th class="px-4 py-3">Сумма заявки</th>
@@ -152,30 +184,35 @@
   </main>
 
   <script>
-    const inventoryData = [
-      { name: 'Кофе Бразилия Сантос 1 кг', cat: 'Кофе', qty: 145, min: 80, monthlyUsage: 280, abc: 'A', price: 1400 },
-      { name: 'Кофе Эфиопия Иргачефф 1 кг', cat: 'Кофе', qty: 24, min: 40, monthlyUsage: 90, abc: 'A', price: 1900 },
-      { name: 'Сироп Карамель 1 л', cat: 'Сиропы', qty: 68, min: 30, monthlyUsage: 120, abc: 'B', price: 650 },
-      { name: 'Чай Эрл Грей листовой 500 г', cat: 'Чай', qty: 18, min: 25, monthlyUsage: 45, abc: 'C', price: 900 },
-      { name: 'Стаканы 350 мл крафт (уп. 50 шт)', cat: 'Упаковка', qty: 210, min: 100, monthlyUsage: 350, abc: 'B', price: 400 }
+    let inventoryData = [
+      { name: 'Кофе Бразилия Сантос 1 кг', cat: 'Кофе', qty: 145, min: 80, monthlyUsage: 280, abc: 'A', lastMonthSales: 290 },
+      { name: 'Кофе Эфиопия Иргачефф 1 кг', cat: 'Кофе', qty: 24, min: 40, monthlyUsage: 90, abc: 'A', lastMonthSales: 95 },
+      { name: 'Сироп Карамель 1 л', cat: 'Сиропы', qty: 68, min: 30, monthlyUsage: 120, abc: 'B', lastMonthSales: 110 },
+      { name: 'Чай Эрл Грей листовой 500 г', cat: 'Чай', qty: 18, min: 25, monthlyUsage: 45, abc: 'C', lastMonthSales: 50 },
+      { name: 'Стаканы 350 мл крафт (уп. 50 шт)', cat: 'Упаковка', qty: 210, min: 100, monthlyUsage: 350, abc: 'B', lastMonthSales: 320 },
+      { name: 'Фильтры для ворса (пром. кофемашина)', cat: 'Расходники', qty: 45, min: 10, monthlyUsage: 0, lastMonthSales: 0 }
     ];
 
-    const serviceData = [
-      { id: 'SRV-104', client: 'Кофейня "Зерно"', issue: 'La Marzocco Linea — ТО', targetKg: 30, currentKg: 35, status: 'В работе' },
-      { id: 'SRV-105', client: 'Бистро "Север"', issue: 'Замена прокладок', targetKg: 20, currentKg: 12, status: 'Запланировано' },
-      { id: 'SRV-106', client: 'Ресторан "Тайга"', issue: 'Клинит жернова', targetKg: 25, currentKg: 15, status: 'Новая' },
-      { id: 'SRV-107', client: 'Бар "Моно"', issue: 'Регулярная декальцинация', targetKg: 15, currentKg: 18, status: 'Выполнено' }
+    const logisticsData = [
+      { id: 'TR-301', item: 'Кофе Бразилия Сантос 1 кг', qty: '500 кг', supplier: 'Обжарщик А', date: '21.12.2026', status: 'В пути' },
+      { id: 'TR-302', item: 'Сироп Карамель 1 л', qty: '120 шт', supplier: 'Склад Сиропы', date: '23.12.2026', status: 'Формирование' },
+      { id: 'TR-303', item: 'Стаканы 350 мл крафт', qty: '100 уп', supplier: 'Упаковка Трейд', date: '25.12.2026', status: 'В пути' }
+    ];
+
+    const equipmentData = [
+      { pointId: 'ID-104', model: 'La Marzocco Linea PB', serial: 'LM-884920', targetKg: 30, currentKg: 35, status: 'Приносит прибыль' },
+      { id: 'ID-105', model: 'Simonelli Appia Life 2Gr', serial: 'SA-110293', targetKg: 20, currentKg: 12, status: 'Убыточно (малый объем)' },
+      { id: 'ID-106', model: 'Mazzer Robur S', serial: 'MZ-559382', targetKg: 25, currentKg: 15, status: 'Убыточно (малый объем)' }
     ];
 
     const clientsAccounts = [
-      { name: 'Кафе "Утро"', unpaidCount: 2, pendingItem: 'Кофе 30 кг, сиропы 12 шт', pendingSum: '92 400 ₽' },
-      { name: 'Бар "Моно"', unpaidCount: 0, pendingItem: 'Стаканы 20 уп, чай 5 кг', pendingSum: '38 000 ₽' },
-      { name: 'Сеть "Пекарня №1"', unpaidCount: 3, pendingItem: 'Кофе 120 кг, ТО 3 точек', pendingSum: '345 000 ₽' },
-      { name: 'Бистро "Север"', unpaidCount: 1, pendingItem: 'Кофе 15 кг', pendingSum: '24 500 ₽' }
+      { id: 'ID-401', unpaidCount: 2, pendingItem: 'Кофе 30 кг, сиропы 12 шт', pendingSum: '92 400 ₽' },
+      { id: 'ID-402', unpaidCount: 0, pendingItem: 'Стаканы 20 уп, чай 5 кг', pendingSum: '38 000 ₽' },
+      { id: 'ID-403', unpaidCount: 3, pendingItem: 'Кофе 120 кг, ТО 3 точек', pendingSum: '345 000 ₽' }
     ];
 
     function switchTab(tab) {
-      ['overview', 'inventory', 'service', 'orders'].forEach(t => {
+      ['overview', 'inventory', 'logistics', 'service', 'orders'].forEach(t => {
         document.getElementById('section-' + t).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById('tab-' + t);
         if (t === tab) {
@@ -189,12 +226,15 @@
     }
 
     function renderTables() {
-      // Склад с ABC
       const invBody = document.getElementById('inventoryTable');
-      invBody.innerHTML = inventoryData.map(item => {
-        const low = item.qty < item.min;
+      const activeItems = inventoryData.filter(i => !(i.qty > 0 && i.lastMonthSales === 0));
+      const deadItems = inventoryData.filter(i => (i.qty > 0 && i.lastMonthSales === 0));
+
+      let html = '';
+
+      activeItems.forEach(item => {
         const dailyUsage = item.monthlyUsage / 30;
-        const daysLeft = Math.round(item.qty / dailyUsage);
+        const daysLeft = dailyUsage > 0 ? Math.round(item.qty / dailyUsage) : 999;
         const isCritical = daysLeft <= 7;
 
         let abcBadge = '';
@@ -202,7 +242,7 @@
         if (item.abc === 'B') abcBadge = '<span class="px-2 py-0.5 text-xs rounded-full bg-amber-500/20 text-amber-400 font-medium">Class B</span>';
         if (item.abc === 'C') abcBadge = '<span class="px-2 py-0.5 text-xs rounded-full bg-slate-700 text-slate-300">Class C</span>';
 
-        return `
+        html += `
           <tr class="hover:bg-slate-800/40">
             <td class="px-4 py-3 font-medium">${item.name}</td>
             <td class="px-4 py-3">${abcBadge}</td>
@@ -210,44 +250,82 @@
             <td class="px-4 py-3 text-slate-400">${item.min}</td>
             <td class="px-4 py-3 text-slate-400">${item.monthlyUsage}</td>
             <td class="px-4 py-3 font-semibold ${isCritical ? 'text-rose-400' : 'text-slate-300'}">
-              ~${daysLeft} дн.
+              ~${daysLeft > 365 ? '∞' : daysLeft + ' дн.'}
             </td>
             <td class="px-4 py-3">
-              <span class="px-2 py-0.5 text-xs rounded-full ${low || isCritical ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' : 'bg-emerald-500/20 text-emerald-400'}">
-                ${low || isCritical ? '⚠️ Срочно заказать' : '✓ Запас в норме'}
+              <span class="px-2 py-0.5 text-xs rounded-full ${isCritical ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' : 'bg-emerald-500/20 text-emerald-400'}">
+                ${isCritical ? '⚠️ Срочно заказать' : '✓ Запас в норме'}
               </span>
             </td>
           </tr>`;
-      }).join('');
+      });
 
-      // Сервис
+      deadItems.forEach(item => {
+        html += `
+          <tr class="bg-rose-950/20 border-t border-rose-500/40">
+            <td class="px-4 py-3 font-medium text-rose-300">${item.name}</td>
+            <td class="px-4 py-3"><span class="px-2 py-0.5 text-xs rounded-full bg-rose-600/40 text-rose-100 font-bold border border-rose-500/30">Class D (ЗАСТОЙ)</span></td>
+            <td class="px-4 py-3 font-semibold">${item.qty}</td>
+            <td class="px-4 py-3 text-slate-400">${item.min}</td>
+            <td class="px-4 py-3 text-slate-400">0</td>
+            <td class="px-4 py-3 text-rose-400 font-bold">НЕТ ПРОДАЖ</td>
+            <td class="px-4 py-3">
+              <span class="px-2 py-0.5 text-xs rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                ⚠️ Замороженный капитал
+              </span>
+            </td>
+          </tr>`;
+      });
+
+      invBody.innerHTML = html;
+
+      // Логистика
+      const logBody = document.getElementById('logisticsTable');
+      logBody.innerHTML = logisticsData.map(l => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="px-4 py-3 text-amber-400 font-mono text-xs">${l.id}</td>
+          <td class="px-4 py-3 font-medium">${l.item}</td>
+          <td class="px-4 py-3 text-slate-300">${l.qty}</td>
+          <td class="px-4 py-3 text-slate-400">${l.supplier}</td>
+          <td class="px-4 py-3 text-slate-300 font-semibold">${l.date}</td>
+          <td class="px-4 py-3">
+            <span class="px-2 py-0.5 text-xs rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30">${l.status}</span>
+          </td>
+        </tr>`).join('');
+
+      // Сервис и оборудование
       let unprofitableCount = 0;
-      const srvBody = document.getElementById('serviceTable');
-      srvBody.innerHTML = serviceData.map(t => {
-        const isLoss = t.currentKg < t.targetKg;
-        if (isLoss) unprofitableCount++;
+      const eqBody = document.getElementById('equipmentTable');
+      eqBody.innerHTML = equipmentData.map((e, index) => {
+        const isLoss = e.currentKg < e.targetKg;
+        if(isLoss) unprofitableCount++;
         return `
           <tr class="${isLoss ? 'bg-rose-950/10' : 'hover:bg-slate-800/40'}">
-            <td class="px-4 py-3 text-amber-400 font-mono text-xs">${t.id}</td>
-            <td class="px-4 py-3 font-medium">${t.client}</td>
-            <td class="px-4 py-3 text-slate-300">${t.issue}</td>
+            <td class="px-4 py-3 font-mono text-xs">${e.pointId}</td>
+            <td class="px-4 py-3 text-slate-300">${e.model}</td>
+            <td class="px-4 py-3 font-medium text-amber-400">
+              <input type="text" value="${e.serial}" onchange="updateSerial(${index}, this.value)" class="bg-transparent border border-slate-700 px-2 py-1 rounded w-full focus:border-amber-400 outline-none">
+            </td>
             <td class="px-4 py-3 font-mono text-xs">
               <span class="${isLoss ? 'text-rose-400 font-bold' : 'text-slate-400'}">
-                ${t.currentKg} / ${t.targetKg} кг
+                ${e.currentKg} / ${e.targetKg} кг
               </span>
             </td>
             <td class="px-4 py-3">
               <span class="px-2 py-0.5 text-xs rounded-full ${isLoss ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' : 'bg-emerald-500/20 text-emerald-400'}">
-                ${isLoss ? '⚠️ Неокупаемо (малый объем)' : '✓ Норма'}
+                ${isLoss ? '⚠️ Неокупаемо' : '✓ Норма'}
               </span>
+            </td>
+            <td class="px-4 py-3">
+              <button onclick="logMaintenance(${index})" class="text-xs bg-slate-700 hover:bg-slate-600 px-2.5 py-1 rounded transition">Отметить ТО</button>
             </td>
           </tr>`;
       }).join('');
 
-      document.getElementById('kpi-service').textContent = `${serviceData.length} открыто`;
+      document.getElementById('kpi-service').textContent = `${equipmentData.length} открыто`;
       document.getElementById('kpi-unprofitable').textContent = unprofitableCount;
 
-      // Дебиторка и заказы
+      // Дебиторка
       let blockedCount = 0;
       const ordBody = document.getElementById('ordersTable');
       ordBody.innerHTML = clientsAccounts.map(c => {
@@ -255,7 +333,7 @@
         if (isBlocked) blockedCount++;
         return `
           <tr class="${isBlocked ? 'bg-rose-950/20' : 'hover:bg-slate-800/40'}">
-            <td class="px-4 py-3 font-medium">${c.name}</td>
+            <td class="px-4 py-3 font-medium">${c.id}</td>
             <td class="px-4 py-3 font-semibold ${isBlocked ? 'text-rose-400' : 'text-slate-300'}">
               ${c.unpaidCount} ${isBlocked ? '(Лимит исчерпан!)' : ''}
             </td>
@@ -272,33 +350,40 @@
       document.getElementById('kpi-debt').textContent = `${blockedCount} точки`;
     }
 
-    function addMockTicket() {
-      const nextNum = 104 + serviceData.length;
-      serviceData.unshift({
-        id: 'SRV-' + nextNum,
-        client: 'Новое кафе (тест)',
-        issue: 'Декальцинация бойлера',
-        targetKg: 20,
-        currentKg: 8,
-        status: 'Новая'
-      });
+    function updateSerial(index, value) {
+      equipmentData[index].serial = value;
+    }
+
+    function logMaintenance(index) {
+      alert('ТО зафиксировано для аппарата: ' + equipmentData[index].serial);
+    }
+
+    function addEquipment() {
+      equipmentData.push({ pointId: 'ID-108', model: 'Новая точка', serial: 'Тут будет С/Н', targetKg: 20, currentKg: 0, status: 'Новая' });
       renderTables();
     }
 
     function addMockOrder() {
-      clientsAccounts.push({
-        name: 'Новый ресторан',
-        unpaidCount: 0,
-        pendingItem: 'Кофе 20 кг',
-        pendingSum: '32 000 ₽'
-      });
+      clientsAccounts.push({ id: 'ID-404', unpaidCount: 0, pendingItem: 'Кофе 15 кг', pendingSum: '24 000 ₽' });
       renderTables();
+    }
+
+    function generateReport() {
+      let report = `ЭКСПРЕСС-ОТЧЕТ ДЛЯ УПРАВЛЕНИЯ (${new Date().toLocaleDateString()})\n\n`;
+      report += `Текущая выручка: 4 985 000 ₽ (с учетом аренды)\n`;
+      report += `Заблокировано отгрузок по дебиторке: ${clientsAccounts.filter(c => c.unpaidCount >= 2).length} точек\n`;
+      report += `Аппаратов на грани окупаемости: ${equipmentData.filter(e => e.currentKg < e.targetKg).length} шт.\n\n`;
+      report += `Позиции D (Застой капитала):\n`;
+      inventoryData.filter(i => i.qty > 0 && i.lastMonthSales === 0).forEach(i => {
+        report += `- ${i.name}: остаток ${i.qty} шт.\n`;
+      });
+      alert(report);
     }
 
     document.getElementById('fileUpload').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      document.getElementById('syncStatus').textContent = `Загружен: ${file.name}`;
+      document.getElementById('syncStatus').textContent = `Загружена выгрузка: ${file.name}`;
       document.getElementById('syncStatus').classList.add('text-emerald-400', 'border-emerald-700');
     });
 
@@ -309,7 +394,7 @@
         datasets: [
           { label: 'Кофе', data: [2100, 2350, 2500, 2700, 2900, 3200], borderColor: '#f59e0b', tension: 0.3 },
           { label: 'Чай / Сиропы / Упаковка', data: [850, 920, 980, 1050, 1120, 1250], borderColor: '#38bdf8', tension: 0.3 },
-          { label: 'Сервис и ремонт', data: [220, 260, 240, 310, 340, 370], borderColor: '#10b981', tension: 0.3 }
+          { label: 'Сервис и Аренда', data: [220, 260, 240, 310, 340, 535], borderColor: '#10b981', tension: 0.3 }
         ]
       },
       options: {
@@ -324,10 +409,10 @@
     new Chart(document.getElementById('categoryChart'), {
       type: 'doughnut',
       data: {
-        labels: ['Кофе', 'Упаковка', 'Сиропы', 'Чай', 'Сервис'],
+        labels: ['Кофе', 'Упаковка', 'Сиропы', 'Чай', 'Аренда и Сервис', 'Застой (D)'],
         datasets: [{
-          data: [62, 14, 10, 7, 7],
-          backgroundColor: ['#f59e0b', '#38bdf8', '#a855f7', '#10b981', '#f43f5e'],
+          data: [60, 13, 9, 6, 12, 0],
+          backgroundColor: ['#f59e0b', '#38bdf8', '#a855f7', '#10b981', '#fbbf24', '#ef4444'],
           borderWidth: 0
         }]
       },
