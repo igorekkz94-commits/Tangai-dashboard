@@ -3,1256 +3,471 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>CoffeeB2B Analytics Pro — Парк оборудования и ТО</title>
+  <title>CoffeeB2B Analytics Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    :root {
-      --bg: #0f1117;
-      --surface: #181c26;
-      --surface-2: #222736;
-      --border: #2e3447;
-      --text: #f3f5fa;
-      --text-muted: #9aa3b8;
-      --primary: #6366f1;
-      --primary-hover: #5255e8;
-      --accent: #f59e0b;
-      --success: #10b981;
-      --success-bg: rgba(16, 185, 129, 0.14);
-      --warning: #f59e0b;
-      --warning-bg: rgba(245, 158, 11, 0.14);
-      --danger: #ef4444;
-      --danger-bg: rgba(239, 68, 68, 0.14);
-      --radius: 14px;
-      --radius-sm: 10px;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.45;
-      min-height: 100vh;
-      padding-bottom: 40px;
-    }
-
-    .container {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 16px;
-    }
-
-    /* Экран входа */
-    .lock-screen {
-      position: fixed;
-      inset: 0;
-      background: var(--bg);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 9999;
-    }
-    .lock-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 28px 22px;
-      width: 100%;
-      max-width: 360px;
-      text-align: center;
-    }
-    .lock-card .brand-icon {
-      margin: 0 auto 12px;
-      width: 48px;
-      height: 48px;
-      font-size: 24px;
-    }
-    .lock-card h2 { font-size: 19px; margin-bottom: 6px; }
-    .lock-card p { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
-    .lock-input {
-      text-align: center;
-      font-size: 20px;
-      letter-spacing: 0.25em;
-      font-weight: 700;
-      margin-bottom: 12px;
-    }
-    .lock-error {
-      color: var(--danger);
-      font-size: 12px;
-      min-height: 18px;
-      margin-top: 8px;
-    }
-    .app-locked { display: none !important; }
-
-    /* Шапка */
-    .header {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      margin-bottom: 16px;
-    }
-    .header-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .brand-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #6366f1, #8b5cf6);
-      display: grid;
-      place-items: center;
-      font-size: 20px;
-    }
-    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
-    .brand p { font-size: 12px; color: var(--text-muted); }
-
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 12px;
-      color: var(--text-muted);
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 999px;
-    }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--warning);
-      box-shadow: 0 0 0 3px var(--warning-bg);
-    }
-
-    .header-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    /* Кнопки */
-    button, input, select, textarea { font-family: inherit; font-size: 14px; }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      height: 42px;
-      padding: 0 14px;
-      border-radius: var(--radius-sm);
-      border: 1px solid transparent;
-      font-weight: 600;
-      cursor: pointer;
-      transition: 0.15s ease;
-      white-space: nowrap;
-    }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-accent { background: var(--accent); color: #111827; }
-    .btn-accent:hover { filter: brightness(1.06); }
-    .btn-ghost {
-      background: var(--surface-2);
-      color: var(--text);
-      border-color: var(--border);
-    }
-    .btn-ghost:hover { border-color: #4b5563; }
-    .btn-danger {
-      background: var(--danger-bg);
-      color: var(--danger);
-      border-color: rgba(239, 68, 68, 0.35);
-    }
-    .btn-sm { height: 34px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
-    .btn-icon { width: 38px; height: 38px; padding: 0; }
-
-    /* Главные вкладки */
-    .main-tabs {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 6px;
-      margin-bottom: 14px;
-      scrollbar-width: none;
-    }
-    .main-tabs::-webkit-scrollbar { display: none; }
-    .main-tab {
-      flex: 0 0 auto;
-      padding: 10px 16px;
-      border-radius: var(--radius-sm);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    .main-tab.active {
-      background: var(--surface-2);
-      color: var(--text);
-      border-color: var(--primary);
-    }
-
-    /* Панель раздела */
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-    }
-    .panel-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
-    }
-    .panel-header h2 { font-size: 17px; font-weight: 700; }
-    .panel-header p { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
-
-    /* Под-вкладки */
-    .sub-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      background: var(--bg);
-      padding: 4px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      margin-bottom: 14px;
-    }
-    .sub-tab {
-      padding: 9px 12px;
-      border-radius: 8px;
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    .sub-tab.active { background: var(--primary); color: #fff; }
-
-    /* Поиск и фильтры */
-    .search-box {
-      position: relative;
-      margin-bottom: 10px;
-    }
-    .search-box svg {
-      position: absolute;
-      left: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--text-muted);
-      pointer-events: none;
-    }
-    .input, .select, .textarea {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: var(--radius-sm);
-      padding: 10px 12px;
-      outline: none;
-      transition: border-color 0.15s;
-    }
-    .search-box .input { padding-left: 38px; }
-    .input:focus, .select:focus, .textarea:focus { border-color: var(--primary); }
-
-    .chips {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 4px;
-      margin-bottom: 14px;
-      scrollbar-width: none;
-    }
-    .chips::-webkit-scrollbar { display: none; }
-    .chip {
-      flex: 0 0 auto;
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text-muted);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .chip.active {
-      background: rgba(99, 102, 241, 0.2);
-      border-color: var(--primary);
-      color: #c7d2fe;
-    }
-
-    /* Бейджи */
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 3px 8px;
-      border-radius: 6px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-    }
-    .badge-id { background: rgba(99, 102, 241, 0.18); color: #a5b4fc; }
-    .badge-ok { background: var(--success-bg); color: var(--success); }
-    .badge-warn { background: var(--warning-bg); color: var(--warning); }
-    .badge-bad { background: var(--danger-bg); color: var(--danger); }
-    .badge-neutral { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); }
-
-    /* Карточки (Mobile-first) */
-    .cards-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-    }
-    .card {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .card-badges { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .card-title { font-size: 15px; font-weight: 700; }
-    .card-sub { font-size: 12px; color: var(--text-muted); }
-
-    .serial-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-    .serial-input {
-      flex: 1;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-weight: 600;
-      font-size: 13px;
-      letter-spacing: 0.03em;
-      color: #fde68a;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 10px;
-      min-width: 0;
-    }
-
-    .progress-wrap { display: flex; flex-direction: column; gap: 5px; }
-    .progress-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-    .progress-meta strong { color: var(--text); }
-    .progress-bar {
-      width: 100%;
-      height: 7px;
-      background: var(--bg);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-    .progress-fill { height: 100%; border-radius: 999px; transition: width 0.25s; }
-
-    .rent-box {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 12px;
-    }
-
-    .card-footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      padding-top: 8px;
-      border-top: 1px solid var(--border);
-    }
-
-    /* Таблица для десктопа */
-    .table-wrap { display: none; overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th {
-      text-align: left;
-      padding: 10px 12px;
-      color: var(--text-muted);
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      border-bottom: 1px solid var(--border);
-    }
-    td {
-      padding: 12px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: middle;
-    }
-    tr:last-child td { border-bottom: none; }
-
-    @media (min-width: 820px) {
-      .cards-grid.fleet-view { display: none; }
-      .table-wrap.fleet-view { display: block; }
-      .cards-grid.to-view { grid-template-columns: repeat(2, 1fr); }
-    }
-
-    /* Модальное окно */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(5, 7, 12, 0.78);
-      backdrop-filter: blur(4px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-      z-index: 100;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      width: 100%;
-      max-width: 520px;
-      max-height: 92vh;
-      overflow-y: auto;
-      padding: 18px;
-    }
-    .modal-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-    .modal-head h3 { font-size: 17px; font-weight: 700; }
-
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-    }
-    .form-row-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    .field label {
-      display: block;
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-bottom: 5px;
-      font-weight: 500;
-    }
-
-    .seg-control {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      background: var(--bg);
-      padding: 4px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-    }
-    .seg-btn {
-      padding: 8px 6px;
-      border: none;
-      border-radius: 7px;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .seg-btn.active { background: var(--primary); color: #fff; }
-
-    .modal-section {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .section-title { font-size: 12px; font-weight: 700; color: #c7d2fe; text-transform: uppercase; letter-spacing: 0.04em; }
-
-    .modal-actions {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-top: 16px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-    }
-    .modal-actions-right { display: flex; gap: 8px; margin-left: auto; }
-
-    .log-list { display: flex; flex-direction: column; gap: 6px; max-height: 140px; overflow-y: auto; }
-    .log-item {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 12px;
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .log-date { color: var(--text-muted); white-space: nowrap; }
-
-    .empty-state {
-      text-align: center;
-      padding: 32px 16px;
-      color: var(--text-muted);
-      font-size: 13px;
-    }
-
-    /* Уведомление */
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%) translateY(20px);
-      background: #1f2937;
-      border: 1px solid var(--success);
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
-      opacity: 0;
-      pointer-events: none;
-      transition: 0.25s;
-      z-index: 200;
-    }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-    .hidden { display: none !important; }
+    body { background:#0f172a; color:#f1f5f9; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif; }
+    .card { background:#1e293b; border:1px solid #334155; border-radius:14px; }
+    .no-scrollbar::-webkit-scrollbar { display:none; }
+    .no-scrollbar { -ms-overflow-style:none; scrollbar-width:none; }
+    .lock-screen { position:fixed; inset:0; background:#0f172a; display:flex; align-items:center; justify-content:center; padding:16px; z-index:9999; }
+    .lock-card { background:#1e293b; border:1px solid #334155; border-radius:16px; padding:28px 22px; width:100%; max-width:360px; text-align:center; }
+    .app-locked { display:none !important; }
+    .modal-backdrop { position:fixed; inset:0; background:rgba(2,6,23,0.8); backdrop-filter:blur(4px); display:none; align-items:center; justify-content:center; padding:14px; z-index:100; }
+    .modal-backdrop.open { display:flex; }
+    .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(20px); background:#1e293b; border:1px solid #10b981; color:#f8fafc; padding:10px 16px; border-radius:999px; font-size:13px; font-weight:600; opacity:0; pointer-events:none; transition:0.25s; z-index:200; }
+    .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
   </style>
 </head>
-<body>
-  <!-- Экран входа по коду -->
-  <div class="lock-screen" id="lockScreen">
-    <div class="lock-card">
-      <div class="brand-icon">🔒</div>
-      <h2>CoffeeB2B Analytics Pro</h2>
-      <p>Введите общий код доступа</p>
-      <form onsubmit="checkAccessCode(event)">
-        <input
-          type="password"
-          id="accessCodeInput"
-          class="input lock-input"
-          placeholder="••••"
-          inputmode="numeric"
-          autocomplete="off"
-          required
-        />
-        <button type="submit" class="btn btn-primary" style="width:100%">Войти</button>
-        <div class="lock-error" id="lockError"></div>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ЭКРАН ВХОДА -->
+  <div id="lockScreen" class="lock-screen">
+    <div class="lock-card shadow-2xl">
+      <div class="w-12 h-12 mx-auto mb-3 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-2xl">🔒</div>
+      <h2 class="text-xl font-bold text-amber-400">CoffeeB2B Analytics Pro</h2>
+      <p class="text-xs text-slate-400 mt-1 mb-5">Введите общий код доступа</p>
+      <form onsubmit="checkAccessCode(event)" class="space-y-3">
+        <input type="password" id="accessCodeInput" inputmode="numeric" autocomplete="off" placeholder="••••" required
+          class="w-full bg-slate-900 border border-slate-700 rounded-xl py-3 px-4 text-center text-xl tracking-[0.3em] font-bold text-white focus:border-indigo-500 outline-none" />
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 rounded-xl transition">Войти</button>
+        <div id="lockError" class="text-xs text-rose-400 min-h-[18px]"></div>
       </form>
     </div>
   </div>
 
-  <!-- Основной интерфейс -->
-  <div class="container app-locked" id="appContainer">
-    <!-- Шапка -->
-    <header class="header">
-      <div class="header-top">
-        <div class="brand">
-          <div class="brand-icon">☕</div>
+  <!-- ПРИЛОЖЕНИЕ -->
+  <div id="appContainer" class="flex-1 flex flex-col app-locked">
+    <header class="border-b border-slate-700 bg-slate-900/90 px-4 sm:px-6 py-4">
+      <div class="max-w-7xl mx-auto flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1>CoffeeB2B Analytics Pro</h1>
-            <p>Оптовые поставки, сервис, аренда и логистика</p>
+            <h1 class="text-lg sm:text-xl font-bold text-amber-400">☕ CoffeeB2B Analytics Pro</h1>
+            <p class="text-xs text-slate-400">Оптовые поставки, сервис, аренда и логистика</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="syncStatus" class="text-xs text-slate-400 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">1С: Ожидание подключения</span>
+            <button onclick="logout()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-700">Выйти</button>
           </div>
         </div>
-        <div class="header-right">
-          <div class="status-pill">
-            <span class="dot"></span>
-            <span>1С: Ожидание подключения</span>
-          </div>
-          <button class="btn btn-ghost btn-sm" onclick="logout()">Выйти</button>
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+          <button onclick="generateReport()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs sm:text-sm px-3 sm:px-4 py-2.5 rounded-lg text-center">⚡ Экспресс-отчёт</button>
+          <label class="cursor-pointer bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold text-xs sm:text-sm px-3 sm:px-4 py-2.5 rounded-lg text-center flex items-center justify-center">
+            Загрузить выгрузку
+            <input type="file" id="fileUpload" accept=".csv,.json" class="hidden" />
+          </label>
         </div>
-      </div>
-      <div class="header-actions">
-        <button class="btn btn-primary" onclick="showToast('Экспресс-отчёт сформирован')">
-          ⚡ Экспресс-отчёт
-        </button>
-        <button class="btn btn-accent" onclick="showToast('Готово к загрузке выгрузки 1С')">
-          📤 Загрузить выгрузку
-        </button>
       </div>
     </header>
 
-    <!-- Верхние разделы -->
-    <nav class="main-tabs">
-      <button class="main-tab">Склад и ABCD-анализ</button>
-      <button class="main-tab">Логистика «В пути»</button>
-      <button class="main-tab active">Сервис и парк оборудования</button>
-      <button class="main-tab">Заказы и дебиторка</button>
+    <nav class="px-4 sm:px-6 pt-4 flex gap-2 border-b border-slate-800 overflow-x-auto no-scrollbar max-w-7xl w-full mx-auto">
+      <button onclick="switchTab('overview')" id="tab-overview" class="tab-btn whitespace-nowrap px-4 py-2 text-sm font-medium rounded-t-lg bg-slate-800 text-amber-400 border border-b-0 border-slate-700">Обзор</button>
+      <button onclick="switchTab('inventory')" id="tab-inventory" class="tab-btn whitespace-nowrap px-4 py-2 text-sm font-medium rounded-t-lg text-slate-400 hover:text-slate-200">Склад и ABCD-анализ</button>
+      <button onclick="switchTab('logistics')" id="tab-logistics" class="tab-btn whitespace-nowrap px-4 py-2 text-sm font-medium rounded-t-lg text-slate-400 hover:text-slate-200">Логистика «В пути»</button>
+      <button onclick="switchTab('service')" id="tab-service" class="tab-btn whitespace-nowrap px-4 py-2 text-sm font-medium rounded-t-lg text-slate-400 hover:text-slate-200">Сервис и парк оборудования</button>
+      <button onclick="switchTab('orders')" id="tab-orders" class="tab-btn whitespace-nowrap px-4 py-2 text-sm font-medium rounded-t-lg text-slate-400 hover:text-slate-200">Заказы и дебиторка</button>
     </nav>
 
-    <!-- Основная панель -->
-    <section class="panel">
-      <div class="panel-header">
-        <div>
-          <h2>Парк оборудования и ТО</h2>
-          <p>Все правки автоматически сохраняются в браузере</p>
+    <main class="p-4 sm:p-6 flex-1 max-w-7xl w-full mx-auto space-y-6">
+      <!-- ОБЗОР -->
+      <section id="section-overview" class="space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="card p-5">
+            <p class="text-xs text-slate-400 uppercase tracking-wider">Выручка (месяц + Аренда)</p>
+            <p class="text-2xl font-bold mt-1">4 985 000 ₽</p>
+            <p class="text-xs text-emerald-400 mt-1">▲ +14.2% к прошлому</p>
+          </div>
+          <div class="card p-5">
+            <p class="text-xs text-slate-400 uppercase tracking-wider">Аппаратов в парке</p>
+            <p class="text-2xl font-bold mt-1" id="kpi-service">0 шт.</p>
+            <p class="text-xs text-rose-400 mt-1">Неокупаемо / ТО: <span id="kpi-unprofitable">0</span></p>
+          </div>
+          <div class="card p-5">
+            <p class="text-xs text-slate-400 uppercase tracking-wider">Позиций на складе</p>
+            <p class="text-2xl font-bold mt-1" id="kpi-inv">6 SKU</p>
+            <p class="text-xs text-amber-400 mt-1">Class D (застой): <span id="kpi-dead">1</span></p>
+          </div>
+          <div class="card p-5">
+            <p class="text-xs text-slate-400 uppercase tracking-wider">Контроль дебиторки</p>
+            <p class="text-2xl font-bold mt-1 text-rose-400" id="kpi-debt">0 точки</p>
+            <p class="text-xs text-slate-400 mt-1">Лимит 2 неоплаченных заказа</p>
+          </div>
         </div>
-        <button class="btn btn-primary" onclick="openModal()">
-          + Добавить аппарат
-        </button>
-      </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="card p-5 lg:col-span-2">
+            <h2 class="text-sm font-semibold text-slate-200 mb-4">Динамика продаж и аренды (тыс. ₽)</h2>
+            <canvas id="salesChart" height="120"></canvas>
+          </div>
+          <div class="card p-5">
+            <h2 class="text-sm font-semibold text-slate-200 mb-4">Структура выручки</h2>
+            <canvas id="categoryChart" height="220"></canvas>
+          </div>
+        </div>
+      </section>
 
-      <!-- Под-вкладки -->
-      <div class="sub-tabs">
-        <button class="sub-tab active" id="tabFleet" onclick="switchSubTab('fleet')">Парк и серийники</button>
-        <button class="sub-tab" id="tabTo" onclick="switchSubTab('to')">График ТО</button>
-      </div>
+      <!-- СКЛАД -->
+      <section id="section-inventory" class="hidden">
+        <div class="card overflow-hidden">
+          <div class="p-4 border-b border-slate-700 flex justify-between items-center">
+            <h2 class="font-semibold">Складские остатки и ABCD-анализ</h2>
+            <span class="text-xs text-slate-400">Позиций: <span id="inv-count">6</span></span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left min-w-[680px]">
+              <thead class="bg-slate-800/80 text-slate-400 uppercase text-xs">
+                <tr><th class="px-4 py-3">SKU</th><th class="px-4 py-3">Класс</th><th class="px-4 py-3">Остаток</th><th class="px-4 py-3">Порог</th><th class="px-4 py-3">Расход/мес</th><th class="px-4 py-3">Дни</th><th class="px-4 py-3">Статус</th></tr>
+              </thead>
+              <tbody id="inventoryTable" class="divide-y divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
-      <!-- Поиск -->
-      <div class="search-box">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-        <input type="text" id="searchInput" class="input" placeholder="Поиск по ID точки, модели или серийнику..." oninput="render()" />
-      </div>
+      <!-- ЛОГИСТИКА -->
+      <section id="section-logistics" class="hidden">
+        <div class="card overflow-hidden">
+          <div class="p-4 border-b border-slate-700"><h2 class="font-semibold">Поставки в пути</h2></div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left min-w-[640px]">
+              <thead class="bg-slate-800/80 text-slate-400 uppercase text-xs">
+                <tr><th class="px-4 py-3">№ Рейса</th><th class="px-4 py-3">Груз</th><th class="px-4 py-3">Объем</th><th class="px-4 py-3">Поставщик</th><th class="px-4 py-3">Дата</th><th class="px-4 py-3">Статус</th></tr>
+              </thead>
+              <tbody id="logisticsTable" class="divide-y divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
-      <!-- Фильтры -->
-      <div class="chips" id="filterChips">
-        <button class="chip active" data-filter="all" onclick="setFilter('all')">Все</button>
-        <button class="chip" data-filter="grain" onclick="setFilter('grain')">Под зерно</button>
-        <button class="chip" data-filter="rent" onclick="setFilter('rent')">Аренда</button>
-        <button class="chip" data-filter="to" onclick="setFilter('to')">Требуется ТО</button>
-      </div>
+      <!-- СЕРВИС И ПАРК -->
+      <section id="section-service" class="hidden">
+        <div class="card p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap justify-between items-start gap-3">
+            <div>
+              <h2 class="font-semibold text-base sm:text-lg">Парк оборудования и ТО</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Все правки сохраняются в браузере</p>
+            </div>
+            <button onclick="openEquipModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium px-4 py-2 rounded-lg">+ Добавить аппарат</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-700">
+            <button id="subtab-fleet" onclick="switchServiceSubTab('fleet')" class="py-2 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white">Парк и серийники</button>
+            <button id="subtab-to" onclick="switchServiceSubTab('to')" class="py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400">График ТО</button>
+          </div>
+          <input type="text" id="equipSearch" oninput="renderEquipment()" placeholder="Поиск по ID точки, модели или серийнику..."
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 outline-none" />
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="equipFilters">
+            <button data-filter="all" onclick="setEquipFilter('all')" class="filter-chip whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-600/30 border border-indigo-500 text-indigo-200">Все</button>
+            <button data-filter="grain" onclick="setEquipFilter('grain')" class="filter-chip whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-400">Под зерно</button>
+            <button data-filter="rent" onclick="setEquipFilter('rent')" class="filter-chip whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-400">Аренда</button>
+            <button data-filter="to" onclick="setEquipFilter('to')" class="filter-chip whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-400">Требуется ТО</button>
+          </div>
+          <div id="equipmentCards" class="grid grid-cols-1 gap-3 md:hidden"></div>
+          <div id="equipmentTableWrap" class="hidden md:block overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-800/80 text-slate-400 uppercase text-xs">
+                <tr><th class="px-4 py-3">ID точки</th><th class="px-4 py-3">Модель</th><th class="px-4 py-3">Серийник</th><th class="px-4 py-3">Условия</th><th class="px-4 py-3">Статус</th><th class="px-4 py-3">Действия</th></tr>
+              </thead>
+              <tbody id="equipmentTable" class="divide-y divide-slate-800"></tbody>
+            </table>
+          </div>
+          <div id="equipmentToView" class="hidden grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+      </section>
 
-      <!-- Контейнер: Парк (карточки для мобильных) -->
-      <div id="fleetCards" class="cards-grid fleet-view"></div>
-
-      <!-- Контейнер: Парк (таблица для десктопа) -->
-      <div id="fleetTableWrap" class="table-wrap fleet-view">
-        <table>
-          <thead>
-            <tr>
-              <th>ID точки</th>
-              <th>Модель / Тип</th>
-              <th>Серийный номер</th>
-              <th>Условия</th>
-              <th>Статус</th>
-              <th>Действия</th>
-            </tr>
-          </thead>
-          <tbody id="fleetTableBody"></tbody>
-        </table>
-      </div>
-
-      <!-- Контейнер: График ТО -->
-      <div id="toView" class="cards-grid to-view hidden"></div>
-    </section>
+      <!-- ЗАКАЗЫ -->
+      <section id="section-orders" class="hidden">
+        <div class="card overflow-hidden">
+          <div class="p-4 border-b border-slate-700 flex justify-between items-center">
+            <h2 class="font-semibold">Предзаказы и дебиторка</h2>
+            <button onclick="addMockOrder()" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-md">+ Новый заказ</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left min-w-[640px]">
+              <thead class="bg-slate-800/80 text-slate-400 uppercase text-xs">
+                <tr><th class="px-4 py-3">ID</th><th class="px-4 py-3">Неоплаченных</th><th class="px-4 py-3">Заявка</th><th class="px-4 py-3">Сумма</th><th class="px-4 py-3">Решение</th></tr>
+              </thead>
+              <tbody id="ordersTable" class="divide-y divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
   </div>
 
-  <!-- Модальное окно добавления / настройки -->
-  <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this) closeModal()">
-    <div class="modal">
-      <div class="modal-head">
-        <h3 id="modalTitle">Настроить аппарат</h3>
-        <button class="btn btn-ghost btn-icon" onclick="closeModal()" aria-label="Закрыть">✕</button>
+  <!-- МОДАЛКА -->
+  <div id="equipModal" class="modal-backdrop" onclick="if(event.target===this) closeEquipModal()">
+    <div class="card w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 id="modalTitle" class="text-base font-bold text-white">Настроить аппарат</h3>
+        <button onclick="closeEquipModal()" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300">✕</button>
       </div>
-
-      <form id="equipForm" class="form-grid" onsubmit="saveItem(event)">
+      <form onsubmit="saveEquipment(event)" class="space-y-3">
         <input type="hidden" id="editId" />
-
-        <div class="form-row-2">
-          <div class="field">
-            <label>ID точки (контрагента)</label>
-            <input type="text" id="fPointId" class="input" placeholder="ID-120" required />
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs text-slate-400 mb-1">ID точки</label><input type="text" id="fPointId" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white outline-none" /></div>
+          <div><label class="block text-xs text-slate-400 mb-1">Тип</label><select id="fType" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"><option>Кофемашина</option><option>Кофемолка</option></select></div>
+        </div>
+        <div><label class="block text-xs text-slate-400 mb-1">Модель</label><input type="text" id="fModel" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white outline-none" /></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs text-slate-400 mb-1">Серийник</label><input type="text" id="fSerial" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-amber-300 font-mono outline-none" /></div>
+          <div><label class="block text-xs text-slate-400 mb-1">Статус</label><select id="fStatus" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"><option>В работе</option><option>Требуется ТО</option><option>В ремонте</option></select></div>
+        </div>
+        <div class="bg-slate-900/70 border border-slate-700 rounded-xl p-3 space-y-3">
+          <div class="text-xs font-bold text-indigo-300 uppercase">Условия договора</div>
+          <div class="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-lg">
+            <button type="button" data-contract="grain" onclick="setContractUI('grain')" class="seg-btn py-1.5 rounded-md text-xs font-semibold bg-indigo-600 text-white">Под зерно</button>
+            <button type="button" data-contract="rent" onclick="setContractUI('rent')" class="seg-btn py-1.5 rounded-md text-xs font-semibold text-slate-400">Аренда</button>
+            <button type="button" data-contract="combo" onclick="setContractUI('combo')" class="seg-btn py-1.5 rounded-md text-xs font-semibold text-slate-400">Комбо</button>
           </div>
-          <div class="field">
-            <label>Тип оборудования</label>
-            <select id="fType" class="select">
-              <option value="Кофемашина">Кофемашина</option>
-              <option value="Кофемолка">Кофемолка</option>
-            </select>
+          <div id="grainFields" class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs text-slate-400 mb-1">Факт (кг)</label><input type="number" id="fCurrentKg" min="0" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" /></div>
+            <div><label class="block text-xs text-slate-400 mb-1">План / ТО (кг)</label><input type="number" id="fTargetKg" min="1" value="30" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" /></div>
+          </div>
+          <div id="rentFields" class="hidden grid grid-cols-2 gap-3">
+            <div><label class="block text-xs text-slate-400 mb-1">Аренда (₽/мес)</label><input type="number" id="fRentPrice" min="0" value="8500" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" /></div>
+            <div><label class="block text-xs text-slate-400 mb-1">Оплата</label><select id="fRentStatus" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"><option>Оплачено</option><option>Ожидает оплаты</option><option>Просрочено</option></select></div>
           </div>
         </div>
-
-        <div class="field">
-          <label>Модель</label>
-          <input type="text" id="fModel" class="input" placeholder="Например: Nuova Simonelli Appia" required />
+        <div class="bg-slate-900/70 border border-slate-700 rounded-xl p-3 space-y-2.5">
+          <div class="text-xs font-bold text-indigo-300 uppercase">ТО и история</div>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="fToNote" placeholder="Комментарий к ТО" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+            <input type="number" id="fInterval" min="1" value="3" placeholder="Интервал (мес.)" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+          </div>
+          <button type="button" id="quickToBtn" onclick="recordQuickTO()" class="w-full bg-slate-800 border border-slate-600 text-xs font-semibold py-2 rounded-lg">✓ Записать ТО (сбросить кг)</button>
+          <div id="logList" class="space-y-1.5 max-h-32 overflow-y-auto"></div>
         </div>
-
-        <div class="form-row-2">
-          <div class="field">
-            <label>Серийный номер</label>
-            <input type="text" id="fSerial" class="input" placeholder="NS-99301" required />
-          </div>
-          <div class="field">
-            <label>Статус работы</label>
-            <select id="fStatus" class="select">
-              <option value="В работе">В работе</option>
-              <option value="Требуется ТО">Требуется ТО</option>
-              <option value="В ремонте">В ремонте</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Условия договора -->
-        <div class="modal-section">
-          <div class="section-title">Условия договора</div>
-          <div class="seg-control">
-            <button type="button" class="seg-btn active" data-contract="grain" onclick="setContractUI('grain')">Под зерно</button>
-            <button type="button" class="seg-btn" data-contract="rent" onclick="setContractUI('rent')">Аренда</button>
-            <button type="button" class="seg-btn" data-contract="combo" onclick="setContractUI('combo')">Комбо</button>
-          </div>
-
-          <div id="grainFields" class="form-row-2">
-            <div class="field">
-              <label>Текущий объём (кг)</label>
-              <input type="number" id="fCurrentKg" class="input" min="0" value="0" />
-            </div>
-            <div class="field">
-              <label>Лимит до ТО / план (кг)</label>
-              <input type="number" id="fTargetKg" class="input" min="1" value="500" />
-            </div>
-          </div>
-
-          <div id="rentFields" class="form-row-2 hidden">
-            <div class="field">
-              <label>Стоимость аренды (₽/мес)</label>
-              <input type="number" id="fRentPrice" class="input" min="0" value="8500" />
-            </div>
-            <div class="field">
-              <label>Статус оплаты</label>
-              <select id="fRentStatus" class="select">
-                <option value="Оплачено">Оплачено</option>
-                <option value="Ожидает оплаты">Ожидает оплаты</option>
-                <option value="Просрочено">Просрочено</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <!-- Быстрое ТО и история -->
-        <div class="modal-section" id="toLogSection">
-          <div class="section-title">ТО и история обслуживания</div>
-          <div class="form-row-2">
-            <div class="field">
-              <label>Комментарий к ТО</label>
-              <input type="text" id="fToNote" class="input" placeholder="Чистка группы / замена жерновов" />
-            </div>
-            <div class="field">
-              <label>Интервал ТО (мес.)</label>
-              <input type="number" id="fInterval" class="input" min="1" value="3" />
-            </div>
-          </div>
-          <button type="button" class="btn btn-ghost btn-sm" id="quickToBtn" onclick="recordQuickTO()">
-            ✓ Записать ТО (сбросить счётчик кг)
-          </button>
-          <div class="log-list" id="logList"></div>
-        </div>
-
-        <div class="modal-actions">
-          <button type="button" class="btn btn-danger btn-sm hidden" id="deleteBtn" onclick="deleteItem()">Удалить</button>
-          <div class="modal-actions-right">
-            <button type="button" class="btn btn-ghost" onclick="closeModal()">Отмена</button>
-            <button type="submit" class="btn btn-primary">Сохранить</button>
+        <div class="flex items-center justify-between pt-2 border-t border-slate-700">
+          <button type="button" id="deleteBtn" onclick="deleteEquipment()" class="hidden text-xs bg-rose-500/20 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-lg">Удалить</button>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" onclick="closeEquipModal()" class="text-xs bg-slate-800 px-4 py-2 rounded-lg">Отмена</button>
+            <button type="submit" class="text-xs bg-indigo-600 text-white font-semibold px-4 py-2 rounded-lg">Сохранить</button>
           </div>
         </div>
       </form>
     </div>
   </div>
 
-  <div class="toast" id="toast">Сохранено</div>
+  <div id="toast" class="toast">Сохранено</div>
 
   <script>
-    // Общий код доступа (поменяй на свой)
-    const ACCESS_CODE = '2026';
-    const AUTH_KEY = 'coffeeb2b_auth_ok';
-    const STORAGE_KEY = 'coffeeb2b_fleet_v2';
-
-    const DEFAULT_ITEMS = [
-      {
-        id: 'eq-1',
-        pointId: 'ID-104',
-        type: 'Кофемашина',
-        model: 'La Marzocco Linea PB',
-        serial: 'LM-88491',
-        status: 'В работе',
-        contract: 'grain',
-        currentKg: 310,
-        targetKg: 500,
-        rentPrice: 0,
-        rentStatus: 'Оплачено',
-        intervalMonths: 3,
-        logs: [{ date: '15.10.2026', note: 'Плановая чистка групп и замена прокладок' }]
-      },
-      {
-        id: 'eq-2',
-        pointId: 'ID-108',
-        type: 'Кофемашина',
-        model: 'Simonelli Appia Life 2Gr',
-        serial: 'SA-11024',
-        status: 'Требуется ТО',
-        contract: 'combo',
-        currentKg: 480,
-        targetKg: 500,
-        rentPrice: 8500,
-        rentStatus: 'Ожидает оплаты',
-        intervalMonths: 3,
-        logs: [{ date: '02.09.2026', note: 'Проверка давления помпы' }]
-      },
-      {
-        id: 'eq-3',
-        pointId: 'ID-115',
-        type: 'Кофемолка',
-        model: 'Fiorenzato F64 Evo',
-        serial: 'FF-77550',
-        status: 'В работе',
-        contract: 'rent',
-        currentKg: 140,
-        targetKg: 300,
-        rentPrice: 4500,
-        rentStatus: 'Оплачено',
-        intervalMonths: 4,
-        logs: [{ date: '20.11.2026', note: 'Замена жерновов' }]
-      }
-    ];
-
-    let items = loadItems();
-    let currentSubTab = 'fleet';
-    let currentFilter = 'all';
-    let modalContract = 'grain';
-
+    const ACCESS_CODE = '2026', AUTH_KEY = 'coffeeb2b_auth_ok', EQUIP_KEY = 'coffeeb2b_equipment_v2';
     function checkAuth() {
       const ok = localStorage.getItem(AUTH_KEY) === '1';
       document.getElementById('lockScreen').classList.toggle('hidden', ok);
       document.getElementById('appContainer').classList.toggle('app-locked', !ok);
-      if (!ok) {
-        setTimeout(() => document.getElementById('accessCodeInput').focus(), 100);
-      }
     }
-
     function checkAccessCode(e) {
       e.preventDefault();
-      const input = document.getElementById('accessCodeInput');
-      const err = document.getElementById('lockError');
-      if (input.value.trim() === ACCESS_CODE) {
-        localStorage.setItem(AUTH_KEY, '1');
-        err.textContent = '';
-        input.value = '';
-        checkAuth();
-        showToast('Добро пожаловать!');
-      } else {
-        err.textContent = 'Неверный код доступа';
-        input.value = '';
-        input.focus();
+      const inp = document.getElementById('accessCodeInput'), err = document.getElementById('lockError');
+      if (inp.value.trim() === ACCESS_CODE) { localStorage.setItem(AUTH_KEY, '1'); err.textContent = ''; inp.value = ''; checkAuth(); showToast('Добро пожаловать!'); }
+      else { err.textContent = 'Неверный код'; inp.value = ''; }
+    }
+    function logout() { localStorage.removeItem(AUTH_KEY); checkAuth(); }
+    function showToast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2000); }
+
+    function mapRussianHeaders(row) {
+      const mapped = {};
+      for (let key in row) {
+        const k = key.trim().toLowerCase();
+        if (k.includes('номенклатур') || k.includes('товар') || k.includes('название') || k.includes('sku')) mapped.name = row[key];
+        else if (k.includes('количеств') || k.includes('остат') || k.includes('qty')) mapped.qty = Number(row[key]) || 0;
+        else if (k.includes('мин') || k.includes('порог') || k.includes('min')) mapped.min = Number(row[key]) || 0;
+        else if (k.includes('расход') || k.includes('продаж') || k.includes('usage') || k.includes('month')) mapped.monthlyUsage = Number(row[key]) || 0;
+        else if (k.includes('класс') || k.includes('abc')) mapped.abc = row[key];
       }
+      return mapped;
     }
 
-    function logout() {
-      localStorage.removeItem(AUTH_KEY);
-      checkAuth();
-    }
+    let inventoryData = [];
+    const logisticsData = [
+      { id: 'TR-301', item: 'Кофе Бразилия Сантос 1 кг', qty: '500 кг', supplier: 'Обжарщик А', date: '21.12.2026', status: 'В пути' },
+      { id: 'TR-302', item: 'Сироп Карамель 1 л', qty: '120 шт', supplier: 'Склад Сиропы', date: '23.12.2026', status: 'Формирование' },
+      { id: 'TR-303', item: 'Стаканы 350 мл крафт', qty: '100 уп', supplier: 'Упаковка Трейд', date: '25.12.2026', status: 'В пути' }
+    ];
+    const DEFAULT_EQ = [
+      { id:'eq-1', pointId:'ID-104', type:'Кофемашина', model:'La Marzocco Linea PB', serial:'LM-884920', contract:'grain', currentKg:35, targetKg:30, rentPrice:0, rentStatus:'Оплачено', status:'В работе', intervalMonths:3, logs:[{date:'10.11.2026', note:'Плановое ТО'}] },
+      { id:'eq-2', pointId:'ID-105', type:'Кофемашина', model:'Simonelli Appia Life 2Gr', serial:'SA-110293', contract:'combo', currentKg:12, targetKg:20, rentPrice:8500, rentStatus:'Ожидает оплаты', status:'Требуется ТО', intervalMonths:3, logs:[] },
+      { id:'eq-3', pointId:'ID-106', type:'Кофемолка', model:'Mazzer Robur S', serial:'MZ-559382', contract:'rent', currentKg:15, targetKg:25, rentPrice:4500, rentStatus:'Оплачено', status:'В работе', intervalMonths:4, logs:[{date:'01.12.2026', note:'Чистка жерновов'}] }
+    ];
+    let equipmentData = JSON.parse(localStorage.getItem(EQUIP_KEY) || 'null') || DEFAULT_EQ;
+    let clientsAccounts = [
+      { id:'ID-401', unpaidCount:2, pendingItem:'Кофе 30 кг, сиропы 12 шт', pendingSum:'92 400 ₽' },
+      { id:'ID-402', unpaidCount:0, pendingItem:'Стаканы 20 уп, чай 5 кг', pendingSum:'38 000 ₽' },
+      { id:'ID-403', unpaidCount:3, pendingItem:'Кофе 120 кг, ТО 3 точек', pendingSum:'345 000 ₽' }
+    ];
+    let equipFilter = 'all', modalContract = 'grain';
+    const saveEq = () => localStorage.setItem(EQUIP_KEY, JSON.stringify(equipmentData));
+    const safeId = e => e.pointId || e.id_tochki || 'Без ID';
 
-    function loadItems() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
-      } catch (e) {}
-      return JSON.parse(JSON.stringify(DEFAULT_ITEMS));
-    }
-
-    function saveItems() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    }
-
-    function safePointId(item) {
-      return item.pointId || item.id_tochki || 'Без ID';
-    }
-
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.add('show');
-      setTimeout(() => el.classList.remove('show'), 2200);
-    }
-
-    function copySerial(text) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast('Серийник скопирован: ' + text));
-      } else {
-        showToast('Серийник: ' + text);
-      }
-    }
-
-    function updateSerialInline(id, value) {
-      const item = items.find(i => i.id === id);
-      if (item) {
-        item.serial = value.trim();
-        saveItems();
-        showToast('Серийный номер обновлён');
-      }
-    }
-
-    function switchSubTab(tab) {
-      currentSubTab = tab;
-      document.getElementById('tabFleet').classList.toggle('active', tab === 'fleet');
-      document.getElementById('tabTo').classList.toggle('active', tab === 'to');
-      document.getElementById('fleetCards').classList.toggle('hidden', tab !== 'fleet');
-      document.getElementById('fleetTableWrap').classList.toggle('hidden', tab !== 'fleet');
-      document.getElementById('toView').classList.toggle('hidden', tab !== 'to');
-      render();
-    }
-
-    function setFilter(filter) {
-      currentFilter = filter;
-      document.querySelectorAll('#filterChips .chip').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.filter === filter);
+    function switchTab(tab) {
+      ['overview','inventory','logistics','service','orders'].forEach(t => {
+        document.getElementById('section-'+t).classList.toggle('hidden', t !== tab);
+        document.getElementById('tab-'+t).className = t === tab
+          ? 'tab-btn whitespace-nowrap px-4 py-2 text-sm font-medium rounded-t-lg bg-slate-800 text-amber-400 border border-b-0 border-slate-700'
+          : 'tab-btn whitespace-nowrap px-4 py-2 text-sm font-medium rounded-t-lg text-slate-400 hover:text-slate-200';
       });
-      render();
+    }
+    function switchServiceSubTab(tab) {
+      document.getElementById('subtab-fleet').className = tab==='fleet' ? 'py-2 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white' : 'py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400';
+      document.getElementById('subtab-to').className = tab==='to' ? 'py-2 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white' : 'py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400';
+      document.getElementById('equipmentCards').classList.toggle('hidden', tab!=='fleet');
+      document.getElementById('equipmentTableWrap').classList.toggle('hidden', tab!=='fleet');
+      document.getElementById('equipmentToView').classList.toggle('hidden', tab!=='to');
+      renderEquipment();
+    }
+    function setEquipFilter(f) {
+      equipFilter = f;
+      document.querySelectorAll('#equipFilters .filter-chip').forEach(b => {
+        b.className = b.dataset.filter===f
+          ? 'filter-chip whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-600/30 border border-indigo-500 text-indigo-200'
+          : 'filter-chip whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-400';
+      });
+      renderEquipment();
     }
 
-    function getStatusBadge(status) {
-      if (status === 'В работе') return '<span class="badge badge-ok">В работе</span>';
-      if (status === 'Требуется ТО') return '<span class="badge badge-warn">Требуется ТО</span>';
-      return '<span class="badge badge-bad">' + status + '</span>';
+    function renderTables() {
+      const active = inventoryData.filter(i => !(i.qty>0 && i.lastMonthSales===0));
+      const dead = inventoryData.filter(i => i.qty>0 && i.lastMonthSales===0);
+      document.getElementById('inv-count').textContent = inventoryData.length;
+      document.getElementById('kpi-inv').textContent = inventoryData.length + ' SKU';
+      document.getElementById('kpi-dead').textContent = dead.length;
+      let h = active.map(i => {
+        const d = i.monthlyUsage>0 ? Math.round(i.qty/(i.monthlyUsage/30)) : 999, crit = d<=7;
+        const badge = i.abc==='A' ? 'bg-rose-500/20 text-rose-400' : (i.abc==='B' ? 'bg-amber-500/20 text-amber-400' : 'bg-slate-700 text-slate-300');
+        return `<tr class="hover:bg-slate-800/40"><td class="px-4 py-3 font-medium">${i.name}</td><td class="px-4 py-3"><span class="px-2 py-0.5 text-xs rounded-full ${badge}">Class ${i.abc||'B'}</span></td><td class="px-4 py-3 font-semibold">${i.qty}</td><td class="px-4 py-3 text-slate-400">${i.min||10}</td><td class="px-4 py-3 text-slate-400">${i.monthlyUsage||0}</td><td class="px-4 py-3 font-semibold ${crit?'text-rose-400':''}">~${d>365?'∞':d+' дн.'}</td><td class="px-4 py-3"><span class="px-2 py-0.5 text-xs rounded-full ${crit?'bg-rose-500/20 text-rose-400':'bg-emerald-500/20 text-emerald-400'}">${crit?'⚠️ Срочно заказать':'✓ Норма'}</span></td></tr>`;
+      }).join('');
+      h += dead.map(i => `<tr class="bg-rose-950/20"><td class="px-4 py-3 text-rose-300 font-medium">${i.name}</td><td class="px-4 py-3"><span class="px-2 py-0.5 text-xs rounded-full bg-rose-600/40 text-rose-100 font-bold">Class D</span></td><td class="px-4 py-3">${i.qty}</td><td class="px-4 py-3">${i.min||10}</td><td class="px-4 py-3">0</td><td class="px-4 py-3 text-rose-400 font-bold">НЕТ ПРОДАЖ</td><td class="px-4 py-3 text-rose-300 text-xs">⚠️ Застой</td></tr>`).join('');
+      document.getElementById('inventoryTable').innerHTML = h;
+
+      document.getElementById('logisticsTable').innerHTML = logisticsData.map(l => `<tr class="hover:bg-slate-800/40"><td class="px-4 py-3 text-amber-400 font-mono text-xs">${l.id}</td><td class="px-4 py-3 font-medium">${l.item}</td><td class="px-4 py-3">${l.qty}</td><td class="px-4 py-3 text-slate-400">${l.supplier}</td><td class="px-4 py-3 font-semibold">${l.date}</td><td class="px-4 py-3"><span class="px-2 py-0.5 text-xs rounded-full bg-amber-500/20 text-amber-400">${l.status}</span></td></tr>`).join('');
+
+      let blocked = 0;
+      document.getElementById('ordersTable').innerHTML = clientsAccounts.map(c => {
+        const b = c.unpaidCount>=2; if (b) blocked++;
+        return `<tr class="${b?'bg-rose-950/20':''}"><td class="px-4 py-3 font-mono text-xs text-amber-400">${c.id}</td><td class="px-4 py-3 font-semibold ${b?'text-rose-400':''}">${c.unpaidCount}</td><td class="px-4 py-3">${c.pendingItem}</td><td class="px-4 py-3 font-semibold">${c.pendingSum}</td><td class="px-4 py-3"><span class="px-2 py-0.5 text-xs rounded-full ${b?'bg-rose-500/20 text-rose-400':'bg-emerald-500/20 text-emerald-400'}">${b?'⛔ Блокировка':'✓ Разрешено'}</span></td></tr>`;
+      }).join('');
+      document.getElementById('kpi-debt').textContent = blocked + ' точки';
+      renderEquipment();
     }
 
-    function getRentBadge(status) {
-      if (status === 'Оплачено') return '<span class="badge badge-ok">Оплачено</span>';
-      if (status === 'Ожидает оплаты') return '<span class="badge badge-warn">Ожидает</span>';
-      return '<span class="badge badge-bad">Просрочено</span>';
-    }
-
-    function getProgressColor(pct) {
-      if (pct >= 90) return 'var(--danger)';
-      if (pct >= 70) return 'var(--warning)';
-      return 'var(--success)';
-    }
-
-    function renderConditions(item) {
-      let html = '';
-      if (item.contract === 'grain' || item.contract === 'combo') {
-        const cur = Number(item.currentKg || 0);
-        const tgt = Math.max(1, Number(item.targetKg || 500));
-        const pct = Math.min(100, Math.round((cur / tgt) * 100));
-        html += `
-          <div class="progress-wrap">
-            <div class="progress-meta">
-              <span>Зерно / ТО: <strong>${cur} / ${tgt} кг</strong></span>
-              <span>${pct}%</span>
-            </div>
-            <div class="progress-bar">
-              <div class="progress-fill" style="width:${pct}%; background:${getProgressColor(pct)}"></div>
-            </div>
-          </div>
-        `;
+    function condHtml(e) {
+      let s = '';
+      if (e.contract==='grain'||e.contract==='combo') {
+        const cur=+e.currentKg||0, tgt=Math.max(1,+e.targetKg||30), pct=Math.min(100,Math.round(cur/tgt*100));
+        s += `<div class="space-y-1"><div class="flex justify-between text-xs text-slate-400"><span>Зерно: <strong class="text-white">${cur}/${tgt} кг</strong></span><span>${pct}%</span></div><div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full ${cur>=tgt?'bg-emerald-500':'bg-amber-500'}" style="width:${pct}%"></div></div></div>`;
       }
-      if (item.contract === 'rent' || item.contract === 'combo') {
-        const price = Number(item.rentPrice || 0).toLocaleString('ru-RU');
-        html += `
-          <div class="rent-box">
-            <span>Аренда: <strong>${price} ₽/мес</strong></span>
-            ${getRentBadge(item.rentStatus || 'Оплачено')}
-          </div>
-        `;
+      if (e.contract==='rent'||e.contract==='combo') {
+        s += `<div class="flex justify-between items-center bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs mt-1"><span>Аренда: <strong>${(+e.rentPrice||0).toLocaleString('ru-RU')} ₽</strong></span><span class="text-amber-300">${e.rentStatus||'Оплачено'}</span></div>`;
       }
-      return html;
+      return s;
     }
 
-    function getFilteredItems() {
-      const q = document.getElementById('searchInput').value.trim().toLowerCase();
-      return items.filter(item => {
-        const matchSearch =
-          safePointId(item).toLowerCase().includes(q) ||
-          (item.model || '').toLowerCase().includes(q) ||
-          (item.serial || '').toLowerCase().includes(q);
-        if (!matchSearch) return false;
-        if (currentFilter === 'grain') return item.contract === 'grain' || item.contract === 'combo';
-        if (currentFilter === 'rent') return item.contract === 'rent' || item.contract === 'combo';
-        if (currentFilter === 'to') {
-          const pct = (Number(item.currentKg || 0) / Math.max(1, Number(item.targetKg || 500))) * 100;
-          return item.status === 'Требуется ТО' || pct >= 85;
-        }
+    function renderEquipment() {
+      const q = (document.getElementById('equipSearch')?.value||'').toLowerCase();
+      document.getElementById('kpi-service').textContent = equipmentData.length + ' шт.';
+      document.getElementById('kpi-unprofitable').textContent = equipmentData.filter(e => e.status==='Требуется ТО'||(e.contract!=='rent'&&e.currentKg<e.targetKg)).length;
+      const list = equipmentData.filter(e => {
+        if (!(safeId(e).toLowerCase().includes(q)||(e.model||'').toLowerCase().includes(q)||(e.serial||'').toLowerCase().includes(q))) return false;
+        if (equipFilter==='grain') return e.contract==='grain'||e.contract==='combo';
+        if (equipFilter==='rent') return e.contract==='rent'||e.contract==='combo';
+        if (equipFilter==='to') return e.status==='Требуется ТО';
         return true;
       });
+      document.getElementById('equipmentCards').innerHTML = list.map(e => `<div class="bg-slate-900/70 border border-slate-700 rounded-xl p-3.5 space-y-2"><div class="flex gap-1.5"><span class="px-2 py-0.5 text-[11px] font-mono font-bold rounded bg-indigo-500/20 text-indigo-300">${safeId(e)}</span><span class="px-2 py-0.5 text-[11px] rounded bg-emerald-500/20 text-emerald-400">${e.status}</span></div><div class="font-bold text-sm">${e.model}</div><input type="text" value="${e.serial}" onchange="updateSerialInline('${e.id}',this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 font-mono text-xs text-amber-300"/>${condHtml(e)}<div class="flex justify-between pt-2 border-t border-slate-800"><span class="text-[11px] text-slate-400">ТО: ${(e.logs||[]).length}</span><button onclick="openEquipModal('${e.id}')" class="text-xs bg-slate-800 border border-slate-600 px-3 py-1 rounded-lg">⚙ Настроить</button></div></div>`).join('');
+      document.getElementById('equipmentTable').innerHTML = list.map(e => `<tr><td class="px-4 py-3 font-mono text-xs text-indigo-300">${safeId(e)}</td><td class="px-4 py-3 font-semibold">${e.model}</td><td class="px-4 py-3 font-mono text-xs text-amber-300">${e.serial}</td><td class="px-4 py-3 min-w-[200px]">${condHtml(e)}</td><td class="px-4 py-3 text-xs">${e.status}</td><td class="px-4 py-3"><button onclick="openEquipModal('${e.id}')" class="text-xs bg-slate-800 border border-slate-600 px-3 py-1 rounded-lg">⚙ Настроить</button></td></tr>`).join('');
+      document.getElementById('equipmentToView').innerHTML = list.map(e => `<div class="bg-slate-900/70 border border-slate-700 rounded-xl p-3.5 space-y-2"><div class="flex justify-between"><span class="text-xs font-mono text-indigo-300">${safeId(e)}</span><span class="text-[11px] text-slate-400">Интерул: ${e.intervalMonths||3} мес.</span></div><div class="font-bold text-sm">${e.model} (${e.serial})</div><div class="flex justify-between pt-2 border-t border-slate-800"><button onclick="quickTOFromCard('${e.id}')" class="text-xs bg-indigo-600 text-white px-3 py-1 rounded-lg">✓ ТО выполнено</button><button onclick="openEquipModal('${e.id}')" class="text-xs bg-slate-800 px-3 py-1 rounded-lg">Правка</button></div></div>`).join('');
     }
-
-    function render() {
-      const list = getFilteredItems();
-      const cardsEl = document.getElementById('fleetCards');
-      const tbodyEl = document.getElementById('fleetTableBody');
-      const toEl = document.getElementById('toView');
-
-      if (!list.length) {
-        const empty = '<div class="empty-state">Ничего не найдено по вашему фильтру</div>';
-        cardsEl.innerHTML = empty;
-        tbodyEl.innerHTML = `<tr><td colspan="6">${empty}</td></tr>`;
-        toEl.innerHTML = empty;
-        return;
-      }
-
-      cardsEl.innerHTML = list.map(item => `
-        <div class="card">
-          <div class="card-top">
-            <div class="card-badges">
-              <span class="badge badge-id">${safePointId(item)}</span>
-              ${getStatusBadge(item.status)}
-              <span class="badge badge-neutral">${item.type || 'Кофемашина'}</span>
-            </div>
-          </div>
-          <div>
-            <div class="card-title">${item.model}</div>
-          </div>
-          <div class="serial-row">
-            <input type="text" class="serial-input" value="${item.serial}" onchange="updateSerialInline('${item.id}', this.value)" />
-            <button type="button" class="btn btn-ghost btn-icon" onclick="copySerial('${item.serial}')" title="Копировать">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-              </svg>
-            </button>
-          </div>
-          ${renderConditions(item)}
-          <div class="card-footer">
-            <span class="card-sub">Записей ТО: ${(item.logs || []).length}</span>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="openModal('${item.id}')">⚙ Настроить</button>
-          </div>
-        </div>
-      `).join('');
-
-      tbodyEl.innerHTML = list.map(item => `
-        <tr>
-          <td><span class="badge badge-id">${safePointId(item)}</span></td>
-          <td>
-            <div style="font-weight:700">${item.model}</div>
-            <div class="card-sub">${item.type || 'Кофемашина'}</div>
-          </td>
-          <td>
-            <div class="serial-row" style="min-width:170px">
-              <input type="text" class="serial-input" value="${item.serial}" onchange="updateSerialInline('${item.id}', this.value)" />
-              <button type="button" class="btn btn-ghost btn-icon" onclick="copySerial('${item.serial}')" title="Копировать">📋</button>
-            </div>
-          </td>
-          <td style="min-width:210px">${renderConditions(item)}</td>
-          <td>${getStatusBadge(item.status)}</td>
-          <td><button type="button" class="btn btn-ghost btn-sm" onclick="openModal('${item.id}')">⚙ Настроить</button></td>
-        </tr>
-      `).join('');
-
-      toEl.innerHTML = list.map(item => {
-        const cur = Number(item.currentKg || 0);
-        const tgt = Math.max(1, Number(item.targetKg || 500));
-        const pct = Math.min(100, Math.round((cur / tgt) * 100));
-        const lastLog = (item.logs && item.logs[0]) ? `${item.logs[0].date} — ${item.logs[0].note}` : 'Нет записей';
-        return `
-          <div class="card">
-            <div class="card-top">
-              <div class="card-badges">
-                <span class="badge badge-id">${safePointId(item)}</span>
-                ${getStatusBadge(item.status)}
-              </div>
-              <span class="badge badge-neutral">Интервал: ${item.intervalMonths || 3} мес.</span>
-            </div>
-            <div class="card-title">${item.model}</div>
-            <div class="card-sub">Серийник: ${item.serial}</div>
-            <div class="progress-wrap">
-              <div class="progress-meta">
-                <span>Ресурс до ТО: <strong>${cur} / ${tgt} кг</strong></span>
-                <span>${pct}%</span>
-              </div>
-              <div class="progress-bar">
-                <div class="progress-fill" style="width:${pct}%; background:${getProgressColor(pct)}"></div>
-              </div>
-            </div>
-            <div class="card-sub">Последнее ТО: ${lastLog}</div>
-            <div class="card-footer">
-              <button type="button" class="btn btn-primary btn-sm" onclick="quickTOFromCard('${item.id}')">✓ ТО выполнено</button>
-              <button type="button" class="btn btn-ghost btn-sm" onclick="openModal('${item.id}')">История / Правка</button>
-            </div>
-          </div>
-        `;
-      }).join('');
+    function updateSerialInline(id, val) { const e = equipmentData.find(x=>x.id===id); if(e){e.serial=val.trim(); saveEq(); showToast('Серийник обновлён');} }
+    function setContractUI(t) {
+      modalContract = t;
+      document.querySelectorAll('.seg-btn').forEach(b => b.className = b.dataset.contract===t ? 'seg-btn py-1.5 rounded-md text-xs font-semibold bg-indigo-600 text-white' : 'seg-btn py-1.5 rounded-md text-xs font-semibold text-slate-400');
+      document.getElementById('grainFields').classList.toggle('hidden', t==='rent');
+      document.getElementById('rentFields').classList.toggle('hidden', t==='grain');
     }
-
-    function setContractUI(type) {
-      modalContract = type;
-      document.querySelectorAll('.seg-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.contract === type);
-      });
-      document.getElementById('grainFields').classList.toggle('hidden', type === 'rent');
-      document.getElementById('rentFields').classList.toggle('hidden', type === 'grain');
-    }
-
-    function renderLogs(logs) {
-      const box = document.getElementById('logList');
-      if (!logs || !logs.length) {
-        box.innerHTML = '<div class="card-sub">Записей ТО пока нет</div>';
-        return;
-      }
-      box.innerHTML = logs.map(l => `
-        <div class="log-item">
-          <span>${l.note}</span>
-          <span class="log-date">${l.date}</span>
-        </div>
-      `).join('');
-    }
-
-    function openModal(id = '') {
-      const modal = document.getElementById('modalBackdrop');
-      const isEdit = Boolean(id);
-      document.getElementById('modalTitle').textContent = isEdit ? 'Настройка аппарата' : 'Добавить аппарат';
+    function openEquipModal(id='') {
+      const ed = Boolean(id);
       document.getElementById('editId').value = id;
-      document.getElementById('deleteBtn').classList.toggle('hidden', !isEdit);
-      document.getElementById('quickToBtn').classList.toggle('hidden', !isEdit);
-
-      if (isEdit) {
-        const item = items.find(i => i.id === id);
-        if (!item) return;
-        document.getElementById('fPointId').value = safePointId(item);
-        document.getElementById('fType').value = item.type || 'Кофемашина';
-        document.getElementById('fModel').value = item.model || '';
-        document.getElementById('fSerial').value = item.serial || '';
-        document.getElementById('fStatus').value = item.status || 'В работе';
-        document.getElementById('fCurrentKg').value = item.currentKg ?? 0;
-        document.getElementById('fTargetKg').value = item.targetKg ?? 500;
-        document.getElementById('fRentPrice').value = item.rentPrice ?? 8500;
-        document.getElementById('fRentStatus').value = item.rentStatus || 'Оплачено';
-        document.getElementById('fInterval').value = item.intervalMonths ?? 3;
-        document.getElementById('fToNote').value = '';
-        setContractUI(item.contract || 'grain');
-        renderLogs(item.logs || []);
+      document.getElementById('deleteBtn').classList.toggle('hidden', !ed);
+      document.getElementById('quickToBtn').classList.toggle('hidden', !ed);
+      if (ed) {
+        const e = equipmentData.find(x=>x.id===id);
+        fPointId.value=safeId(e); fType.value=e.type||'Кофемашина'; fModel.value=e.model; fSerial.value=e.serial; fStatus.value=e.status;
+        fCurrentKg.value=e.currentKg??0; fTargetKg.value=e.targetKg??30; fRentPrice.value=e.rentPrice??8500; fRentStatus.value=e.rentStatus||'Оплачено'; fInterval.value=e.intervalMonths??3;
+        setContractUI(e.contract||'grain');
+        logList.innerHTML = (e.logs||[]).map(l=>`<div class="flex justify-between bg-slate-950 px-2 py-1 rounded text-xs"><span>${l.note}</span><span class="text-slate-500">${l.date}</span></div>`).join('');
       } else {
-        document.getElementById('equipForm').reset();
-        document.getElementById('fCurrentKg').value = 0;
-        document.getElementById('fTargetKg').value = 500;
-        document.getElementById('fRentPrice').value = 8500;
-        document.getElementById('fInterval').value = 3;
-        setContractUI('grain');
-        renderLogs([]);
+        fPointId.value=''; fModel.value=''; fSerial.value=''; fCurrentKg.value=0; fTargetKg.value=30; setContractUI('grain'); logList.innerHTML='';
       }
-
-      modal.classList.add('open');
+      document.getElementById('equipModal').classList.add('open');
     }
-
-    function closeModal() {
-      document.getElementById('modalBackdrop').classList.remove('open');
-    }
-
-    function saveItem(e) {
-      e.preventDefault();
+    function closeEquipModal() { document.getElementById('equipModal').classList.remove('open'); }
+    function saveEquipment(ev) {
+      ev.preventDefault();
       const id = document.getElementById('editId').value;
-      const data = {
-        pointId: document.getElementById('fPointId').value.trim() || 'Без ID',
-        type: document.getElementById('fType').value,
-        model: document.getElementById('fModel').value.trim(),
-        serial: document.getElementById('fSerial').value.trim(),
-        status: document.getElementById('fStatus').value,
-        contract: modalContract,
-        currentKg: Number(document.getElementById('fCurrentKg').value || 0),
-        targetKg: Math.max(1, Number(document.getElementById('fTargetKg').value || 500)),
-        rentPrice: Number(document.getElementById('fRentPrice').value || 0),
-        rentStatus: document.getElementById('fRentStatus').value,
-        intervalMonths: Math.max(1, Number(document.getElementById('fInterval').value || 3))
-      };
-
-      const note = document.getElementById('fToNote').value.trim();
-      const today = new Date().toLocaleDateString('ru-RU');
-
-      if (id) {
-        const idx = items.findIndex(i => i.id === id);
-        if (idx !== -1) {
-          const logs = items[idx].logs || [];
-          if (note) logs.unshift({ date: today, note });
-          items[idx] = { ...items[idx], ...data, logs };
+      const d = { pointId:fPointId.value.trim(), type:fType.value, model:fModel.value.trim(), serial:fSerial.value.trim(), status:fStatus.value, contract:modalContract, currentKg:+fCurrentKg.value||0, targetKg:Math.max(1,+fTargetKg.value||30), rentPrice:+fRentPrice.value||0, rentStatus:fRentStatus.value, intervalMonths:+fInterval.value||3 };
+      if (id) { const i=equipmentData.findIndex(x=>x.id===id); if(i>-1) equipmentData[i]={...equipmentData[i],...d}; }
+      else equipmentData.unshift({id:'eq-'+Date.now(),...d,logs:[]});
+      saveEq(); closeEquipModal(); renderEquipment(); showToast('Сохранено');
+    }
+    function deleteEquipment() { equipmentData = equipmentData.filter(x=>x.id!==editId.value); saveEq(); closeEquipModal(); renderEquipment(); showToast('Удалено'); }
+    function recordQuickTO() { const e=equipmentData.find(x=>x.id===editId.value); if(e){e.logs=e.logs||[]; e.logs.unshift({date:new Date().toLocaleDateString('ru-RU'),note:fToNote.value||'Плановое ТО'}); e.currentKg=0; e.status='В работе'; saveEq(); renderEquipment(); closeEquipModal(); showToast('ТО записано');} }
+    function quickTOFromCard(id) { const e=equipmentData.find(x=>x.id===id); if(e){e.logs=e.logs||[]; e.logs.unshift({date:new Date().toLocaleDateString('ru-RU'),note:'Плановое ТО'}); e.currentKg=0; e.status='В работе'; saveEq(); renderEquipment(); showToast('ТО отмечено');} }
+    function addMockOrder() { clientsAccounts.push({id:'ID-'+(401+clientsAccounts.length),unpaidCount:0,pendingItem:'Кофе 15 кг',pendingSum:'24 000 ₽'}); renderTables(); }
+    function generateReport() { alert('ЭКСПРЕСС-ОТЧЕТ:\nВыручка: 4 985 000 ₽\nАппаратов: '+equipmentData.length); }
+    
+    // Обработка загрузки файла
+    document.getElementById('fileUpload').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      document.getElementById('syncStatus').textContent='Загружен: '+file.name;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const text = evt.target.result;
+        // Убираем возможные лишние пустые строки в начале/конце
+        const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+        if (lines.length < 2) return;
+        
+        // Корректный парсинг CSV с учетом кавычек
+        function parseCSVLine(line) {
+          const result = [];
+          let current = '';
+          let inQuotes = false;
+          for (let i = 0; i < line.length; i++) {
+            const char = line[i];
+            if (char === '"') {
+              inQuotes = !inQuotes;
+            } else if (char === ',' && !inQuotes) {
+              result.push(current.trim());
+              current = '';
+            } else {
+              current += char;
+            }
+          }
+          result.push(current.trim());
+          return result;
         }
-        showToast('Настройки сохранены');
-      } else {
-        const logs = note ? [{ date: today, note }] : [];
-        items.unshift({ id: 'eq-' + Date.now(), ...data, logs });
-        showToast('Аппарат добавлен');
-      }
 
-      saveItems();
-      closeModal();
-      render();
-    }
+        const headers = parseCSVLine(lines[0]).map(h => h.replace(/^["']|["']$/g, '').trim());
+        const rows = lines.slice(1).map(l => {
+          const values = parseCSVLine(l);
+          const obj = {};
+          headers.forEach((h, idx) => obj[h] = values[idx] || '');
+          return obj;
+        });
+        
+        inventoryData = rows.map(mapRussianHeaders).filter(r => r.name);
+        saveEq();
+        renderTables();
+        showToast('Загружено позиций: ' + inventoryData.length);
+      };
+      reader.readAsText(file, 'WINDOWS-1251'); // Поддержка кодировки Win-1251 (стандарт 1С)
+    });
 
-    function deleteItem() {
-      const id = document.getElementById('editId').value;
-      if (!id) return;
-      items = items.filter(i => i.id !== id);
-      saveItems();
-      closeModal();
-      render();
-      showToast('Аппарат удалён');
-    }
+    new Chart(salesChart, { type:'line', data:{ labels:['Июл','Авг','Сен','Окт','Ноя','Дек'], datasets:[{label:'Кофе',data:[2100,2350,2500,2700,2900,3200],borderColor:'#f59e0b',tension:0.3},{label:'Чай/Сиропы/Уп.',data:[850,920,980,1050,1120,1250],borderColor:'#38bdf8',tension:0.3},{label:'Сервис и Аренда',data:[220,260,240,310,340,535],borderColor:'#10b981',tension:0.3}] }, options:{ plugins:{legend:{labels:{color:'#cbd5e1'}}}, scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}} } });
+    new Chart(categoryChart, { type:'doughnut', data:{ labels:['Кофе','Упаковка','Сиропы','Чай','Аренда','Застой (D)'], datasets:[{data:[60,13,9,6,12,0],backgroundColor:['#f59e0b','#38bdf8','#a855f7','#10b981','#fbbf24','#ef4444'],borderWidth:0}] }, options:{ plugins:{legend:{position:'bottom',labels:{color:'#cbd5e1'}}} } });
 
-    function recordQuickTO() {
-      const id = document.getElementById('editId').value;
-      const item = items.find(i => i.id === id);
-      if (!item) return;
-      const note = document.getElementById('fToNote').value.trim() || 'Плановое ТО';
-      const today = new Date().toLocaleDateString('ru-RU');
-      item.logs = item.logs || [];
-      item.logs.unshift({ date: today, note });
-      item.currentKg = 0;
-      item.status = 'В работе';
-      document.getElementById('fCurrentKg').value = 0;
-      document.getElementById('fStatus').value = 'В работе';
-      document.getElementById('fToNote').value = '';
-      saveItems();
-      renderLogs(item.logs);
-      render();
-      showToast('ТО записано, счётчик сброшен');
-    }
-
-    function quickTOFromCard(id) {
-      const item = items.find(i => i.id === id);
-      if (!item) return;
-      const today = new Date().toLocaleDateString('ru-RU');
-      item.logs = item.logs || [];
-      item.logs.unshift({ date: today, note: 'Плановое ТО (быстрая отметка)' });
-      item.currentKg = 0;
-      item.status = 'В работе';
-      saveItems();
-      render();
-      showToast('ТО отмечено для ' + safePointId(item));
-    }
-
-    checkAuth();
-    render();
+    checkAuth(); renderTables();
   </script>
 </body>
 </html>
