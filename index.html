@@ -77,7 +77,7 @@
           <div class="card p-5">
             <p class="text-xs text-slate-400 uppercase tracking-wider">Выручка (месяц + Аренда)</p>
             <p class="text-2xl font-bold mt-1" id="kpi-revenue">0 ₽</p>
-            <p class="text-xs text-slate-400 mt-1" id="kpi-revenue-sub">Нет загруженных данных</p>
+            <p class="text-xs text-emerald-400 mt-1" id="kpi-revenue-sub">Нет загруженных данных</p>
           </div>
           <div class="card p-5">
             <p class="text-xs text-slate-400 uppercase tracking-wider">Аппаратов в парке</p>
@@ -97,11 +97,11 @@
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div class="card p-5 lg:col-span-2">
-            <h2 class="text-sm font-semibold text-slate-200 mb-4">Динамика продаж и аренды (тыс. ₽)</h2>
+            <h2 class="text-sm font-semibold text-slate-200 mb-4">Динамика продаж (тыс. ₽)</h2>
             <canvas id="salesChart" height="120"></canvas>
           </div>
           <div class="card p-5">
-            <h2 class="text-sm font-semibold text-slate-200 mb-4">Структура остатков / выручки</h2>
+            <h2 class="text-sm font-semibold text-slate-200 mb-4">Структура выручки по категориям</h2>
             <canvas id="categoryChart" height="220"></canvas>
           </div>
         </div>
@@ -264,6 +264,7 @@
     const LOG_KEY = 'coffeeb2b_logistics_clean_v1';
     const EQ_KEY = 'coffeeb2b_equipment_clean_v1';
     const ORD_KEY = 'coffeeb2b_orders_clean_v1';
+    const SALES_KEY = 'coffeeb2b_sales_dyn_v1';
 
     function checkAuth() {
       const ok = localStorage.getItem(AUTH_KEY) === '1';
@@ -277,23 +278,31 @@
       else { err.textContent = 'Неверный код'; inp.value = ''; }
     }
     function logout() { localStorage.removeItem(AUTH_KEY); checkAuth(); }
-    function showToast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); }
+    function showToast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2800); }
 
-    // Чистые массивы (0 тестовых данных)
     let inventoryData = JSON.parse(localStorage.getItem(INV_KEY) || '[]');
     let logisticsData = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
     let equipmentData = JSON.parse(localStorage.getItem(EQ_KEY) || '[]');
     let clientsAccounts = JSON.parse(localStorage.getItem(ORD_KEY) || '[]');
+    let salesDynamics = JSON.parse(localStorage.getItem(SALES_KEY) || '{"periods":[],"categories":{}}');
 
     const saveAll = () => {
       localStorage.setItem(INV_KEY, JSON.stringify(inventoryData));
       localStorage.setItem(LOG_KEY, JSON.stringify(logisticsData));
       localStorage.setItem(EQ_KEY, JSON.stringify(equipmentData));
       localStorage.setItem(ORD_KEY, JSON.stringify(clientsAccounts));
+      localStorage.setItem(SALES_KEY, JSON.stringify(salesDynamics));
     };
 
     let equipFilter = 'all', modalContract = 'grain';
     const safeId = e => e.pointId || 'Без ID';
+
+    const parseNum = v => {
+      if (typeof v === 'number') return v;
+      const s = String(v || '').replace(/\s+/g, '').replace(',', '.');
+      const n = parseFloat(s);
+      return isNaN(n) ? 0 : n;
+    };
 
     function mapRussianHeaders(row) {
       const mapped = { name: '', qty: 0, min: 0, monthlyUsage: 0, abc: '' };
@@ -301,12 +310,63 @@
         const k = String(key).trim().toLowerCase();
         const val = row[key];
         if (!mapped.name && (k.includes('номенклатур') || k.includes('товар') || k.includes('название') || k.includes('наименован') || k.includes('sku'))) mapped.name = String(val).trim();
-        else if (k.includes('количеств') || k.includes('остат') || k.includes('qty') || k.includes('конечный остаток')) mapped.qty = parseFloat(String(val).replace(',', '.').replace(/\s/g, '')) || 0;
-        else if (k.includes('мин') || k.includes('порог') || k.includes('min')) mapped.min = parseFloat(String(val).replace(',', '.').replace(/\s/g, '')) || 0;
-        else if (k.includes('расход') || k.includes('продаж') || k.includes('usage') || k.includes('месяц')) mapped.monthlyUsage = parseFloat(String(val).replace(',', '.').replace(/\s/g, '')) || 0;
+        else if (k.includes('количеств') || k.includes('остат') || k.includes('qty') || k.includes('конечный остаток')) mapped.qty = parseNum(val);
+        else if (k.includes('мин') || k.includes('порог') || k.includes('min')) mapped.min = parseNum(val);
+        else if (k.includes('расход') || k.includes('продаж') || k.includes('usage') || k.includes('месяц')) mapped.monthlyUsage = parseNum(val);
         else if (k.includes('класс') || k.includes('abc')) mapped.abc = String(val).trim().toUpperCase();
       }
       return mapped;
+    }
+
+    // ПАРСЕР ИЕРАРХИЧЕСКОЙ ВЫГРУЗКИ 1С «Динамика продаж»
+    function parse1CSalesDynamics(aoa) {
+      const monthsRx = /^(январ|феврал|март|апрел|май|июн|июл|август|сентябр|октябр|ноябр|декабр)[а-яё]*\s+\d{4}/i;
+      const isNumText = s => /^[\d\s.,-]+$/.test(String(s || '').trim()) && String(s || '').trim() !== '';
+
+      let revCol = -1;
+      for (let r = 0; r < aoa.length; r++) {
+        const row = aoa[r] || [];
+        for (let c = 0; c < row.length; c++) {
+          if (String(row[c] || '').toLowerCase().includes('выручк')) { revCol = c; break; }
+        }
+        if (revCol !== -1) break;
+      }
+      if (revCol === -1) return null;
+
+      const periods = [];
+      const categories = {};
+      let currentPeriod = null;
+
+      for (let r = 0; r < aoa.length; r++) {
+        const row = aoa[r] || [];
+        let label = '';
+        for (let c = 0; c < revCol; c++) {
+          const val = String(row[c] || '').trim();
+          if (val) { label = val; break; }
+        }
+        if (!label) continue;
+
+        const low = label.toLowerCase();
+        if (low.includes('динамический период') || low.includes('вид номенклатуры') || low.includes('стоимость закупки') || low.includes('рентабельность')) continue;
+        if (low.startsWith('итого')) break;
+
+        const rev = parseNum(row[revCol]);
+
+        if (monthsRx.test(label)) {
+          currentPeriod = { label, revenue: rev };
+          periods.push(currentPeriod);
+          continue;
+        }
+
+        if (isNumText(label)) continue; // пропускаем вложенные числовые строки (себестоимость/рентабельность)
+
+        if (rev > 0) {
+          categories[label] = (categories[label] || 0) + rev;
+        }
+      }
+
+      if (!periods.length && !Object.keys(categories).length) return null;
+      return { periods, categories };
     }
 
     function switchTab(tab) {
@@ -338,18 +398,17 @@
     function clearInventory() {
       if (!confirm('Очистить все позиции склада?')) return;
       inventoryData = [];
-      saveAll();
-      renderTables();
-      showToast('Склад очищен');
+      saveAll(); renderTables(); showToast('Склад очищен');
     }
 
     function renderTables() {
-      // KPI Выручка (из аренды + заказов)
       const rentSum = equipmentData.reduce((acc, e) => acc + (Number(e.rentPrice) || 0), 0);
-      document.getElementById('kpi-revenue').textContent = rentSum.toLocaleString('ru-RU') + ' ₽';
-      document.getElementById('kpi-revenue-sub').textContent = rentSum > 0 ? 'По аренде оборудования' : 'Загрузите выгрузку из 1С';
+      const lastPeriod = salesDynamics.periods && salesDynamics.periods.length ? salesDynamics.periods[salesDynamics.periods.length - 1] : null;
+      const totalRev = (lastPeriod ? lastPeriod.revenue : 0) + rentSum;
 
-      // Склад
+      document.getElementById('kpi-revenue').textContent = Math.round(totalRev).toLocaleString('ru-RU') + ' ₽';
+      document.getElementById('kpi-revenue-sub').textContent = lastPeriod ? `${lastPeriod.label}` + (rentSum ? ` + аренда ${rentSum.toLocaleString('ru-RU')} ₽` : '') : (rentSum > 0 ? 'По аренде оборудования' : 'Загрузите выгрузку из 1С');
+
       const active = inventoryData.filter(i => !(i.qty > 0 && i.monthlyUsage === 0));
       const dead = inventoryData.filter(i => i.qty > 0 && i.monthlyUsage === 0);
       document.getElementById('inv-count').textContent = inventoryData.length;
@@ -370,14 +429,12 @@
         document.getElementById('inventoryTable').innerHTML = h;
       }
 
-      // Логистика
       if (!logisticsData.length) {
         document.getElementById('logisticsTable').innerHTML = '<tr><td colspan="6" class="px-4 py-10 text-center text-slate-400 text-xs">Поставок в пути нет. Нажмите «+ Добавить рейс».</td></tr>';
       } else {
         document.getElementById('logisticsTable').innerHTML = logisticsData.map(l => `<tr class="hover:bg-slate-800/40"><td class="px-4 py-3 text-amber-400 font-mono text-xs">${l.id}</td><td class="px-4 py-3 font-medium">${l.item}</td><td class="px-4 py-3">${l.qty}</td><td class="px-4 py-3 text-slate-400">${l.supplier}</td><td class="px-4 py-3 font-semibold">${l.date}</td><td class="px-4 py-3"><span class="px-2 py-0.5 text-xs rounded-full bg-amber-500/20 text-amber-400">${l.status}</span></td></tr>`).join('');
       }
 
-      // Заказы
       let blocked = 0;
       if (!clientsAccounts.length) {
         document.getElementById('ordersTable').innerHTML = '<tr><td colspan="5" class="px-4 py-10 text-center text-slate-400 text-xs">Заказов нет. Нажмите «+ Новый заказ».</td></tr>';
@@ -483,7 +540,9 @@
     }
 
     function generateReport() {
-      alert(`ЭКСПРЕСС-ОТЧЕТ:\nПозиций на складе: ${inventoryData.length}\nАппаратов в парке: ${equipmentData.length}\nРейсов в пути: ${logisticsData.length}\nЗаказов: ${clientsAccounts.length}`);
+      const last = salesDynamics.periods && salesDynamics.periods.length ? salesDynamics.periods[salesDynamics.periods.length - 1] : null;
+      const revStr = last ? `${Math.round(last.revenue).toLocaleString('ru-RU')} ₽ (${last.label})` : '0 ₽';
+      alert(`ЭКСПРЕСС-ОТЧЕТ:\nВыручка: ${revStr}\nПозиций на складе: ${inventoryData.length}\nАппаратов в парке: ${equipmentData.length}\nРейсов в пути: ${logisticsData.length}`);
     }
 
     // ЗАГРУЗКА ФАЙЛОВ (.xlsx, .xls, .csv, .json)
@@ -499,12 +558,26 @@
           const data = new Uint8Array(evt.target.result);
           const workbook = XLSX.read(data, { type: 'array' });
           const sheet = workbook.Sheets[workbook.SheetNames[0]];
+
+          // 1. Сначала пробуем распарсить как отчёт 1С «Динамика продаж»
+          const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+          const dyn = parse1CSalesDynamics(aoa);
+          if (dyn) {
+            salesDynamics = dyn;
+            saveAll();
+            renderTables();
+            switchTab('overview');
+            showToast(`Продажи загружены: ${dyn.periods.length} мес., ${Object.keys(dyn.categories).length} кат.`);
+            return;
+          }
+
+          // 2. Иначе парсим как складскую таблицу
           const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
           inventoryData = rows.map(mapRussianHeaders).filter(r => r.name);
           saveAll();
           renderTables();
           switchTab('inventory');
-          showToast(`Excel загружен: ${inventoryData.length} поз.`);
+          showToast(`Склад загружен: ${inventoryData.length} поз.`);
         };
         reader.readAsArrayBuffer(file);
       } else if (ext === 'json') {
@@ -538,8 +611,8 @@
     const salesChartInst = new Chart(document.getElementById('salesChart'), {
       type: 'line',
       data: {
-        labels: ['Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'],
-        datasets: [{ label: 'Выручка / Аренда', data: [0, 0, 0, 0, 0, 0], borderColor: '#f59e0b', tension: 0.3 }]
+        labels: [],
+        datasets: [{ label: 'Выручка (тыс. ₽)', data: [], borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.15)', fill: true, tension: 0.3 }]
       },
       options: { plugins: { legend: { labels: { color: '#cbd5e1' } } }, scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' }, beginAtZero: true } } }
     });
@@ -547,22 +620,30 @@
     const catChartInst = new Chart(document.getElementById('categoryChart'), {
       type: 'doughnut',
       data: {
-        labels: ['Class A', 'Class B', 'Class C', 'Class D'],
-        datasets: [{ data: [0, 0, 0, 0], backgroundColor: ['#f43f5e', '#f59e0b', '#64748b', '#991b1b'], borderWidth: 0 }]
+        labels: [],
+        datasets: [{ data: [], backgroundColor: ['#f59e0b','#38bdf8','#a855f7','#10b981','#f43f5e','#fbbf24','#6366f1','#14b8a6','#ec4899'], borderWidth: 0 }]
       },
-      options: { plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1' } } } }
+      options: { plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1', boxWidth: 12 } } } }
     });
 
     function updateCharts() {
-      const rentSum = Math.round(equipmentData.reduce((acc, e) => acc + (Number(e.rentPrice) || 0), 0) / 1000);
-      salesChartInst.data.datasets[0].data = [0, 0, 0, 0, 0, rentSum];
+      if (salesDynamics.periods && salesDynamics.periods.length) {
+        salesChartInst.data.labels = salesDynamics.periods.map(p => p.label);
+        salesChartInst.data.datasets[0].data = salesDynamics.periods.map(p => Math.round(p.revenue / 1000));
+      } else {
+        salesChartInst.data.labels = ['Нет данных'];
+        salesChartInst.data.datasets[0].data = [0];
+      }
       salesChartInst.update();
 
-      const a = inventoryData.filter(i => i.abc === 'A').length;
-      const b = inventoryData.filter(i => i.abc === 'B' || !i.abc).length;
-      const c = inventoryData.filter(i => i.abc === 'C').length;
-      const d = inventoryData.filter(i => i.qty > 0 && i.monthlyUsage === 0).length;
-      catChartInst.data.datasets[0].data = [a, b, c, d];
+      const cats = Object.entries(salesDynamics.categories || {}).sort((a, b) => b[1] - a[1]);
+      if (cats.length) {
+        catChartInst.data.labels = cats.map(c => c[0]);
+        catChartInst.data.datasets[0].data = cats.map(c => Math.round(c[1]));
+      } else {
+        catChartInst.data.labels = ['Нет данных'];
+        catChartInst.data.datasets[0].data = [1];
+      }
       catChartInst.update();
     }
 
