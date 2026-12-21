@@ -361,15 +361,19 @@
     }
 
     function parse1CInventory(aoa) {
-      let headerRow = -1, nameCol = -1, qtyCol = -1;
+      let headerRow = -1, nameCol = -1, qtyCol = -1, usageCol = -1;
       for (let r = 0; r < aoa.length; r++) {
         const row = aoa[r] || [];
         for (let c = 0; c < row.length; c++) {
-          const cell = String(row[c] || '').toLowerCase();
+          const cell = String(row[c] || '').trim().toLowerCase();
           if (cell.includes('номенклатур')) nameCol = c;
+          if (cell === 'расход' || cell.includes('расход')) usageCol = c;
           if (cell.includes('конечный остаток') || cell === 'остаток') qtyCol = c;
         }
-        if (nameCol !== -1 && qtyCol !== -1) { headerRow = r; break; }
+        if (nameCol !== -1 && (qtyCol !== -1 || usageCol !== -1)) {
+          headerRow = r;
+          break;
+        }
       }
       if (headerRow === -1) return [];
 
@@ -381,8 +385,9 @@
         const low = name.toLowerCase();
         if (low === 'основной склад' || low === 'склад' || low.startsWith('итого')) continue;
 
-        const qty = parseNum(row[qtyCol]);
-        result.push({ name, qty, min: 0, monthlyUsage: 0, abc: '' });
+        const qty = qtyCol !== -1 ? parseNum(row[qtyCol]) : 0;
+        const monthlyUsage = usageCol !== -1 ? parseNum(row[usageCol]) : 0;
+        result.push({ name, qty, min: 0, monthlyUsage, abc: '' });
       }
       return result;
     }
@@ -551,7 +556,7 @@
         return;
       }
       document.getElementById('equipmentCards').innerHTML = list.map(e => `<div class="bg-slate-900/70 border border-slate-700 rounded-xl p-3.5 space-y-2"><div class="flex gap-1.5"><span class="px-2 py-0.5 text-[11px] font-mono font-bold rounded bg-indigo-500/20 text-indigo-300">${safeId(e)}</span><span class="px-2 py-0.5 text-[11px] rounded bg-emerald-500/20 text-emerald-400">${e.status}</span></div><div class="font-bold text-sm">${e.model}</div><input type="text" value="${e.serial}" onchange="updateSerialInline('${e.id}',this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 font-mono text-xs text-amber-300"/>${condHtml(e)}<div class="flex justify-between pt-2 border-t border-slate-800"><span class="text-[11px] text-slate-400">ТО: ${(e.logs || []).length}</span><button onclick="openEquipModal('${e.id}')" class="text-xs bg-slate-800 border border-slate-600 px-3 py-1 rounded-lg">⚙ Настроить</button></div></div>`).join('');
-      document.getElementById('equipmentTable').innerHTML = list.map(e => `<tr><td class="px-4 py-3 font-mono text-xs text-indigo-300">${safeId(e)}</td><td class="px-4 py-3 font-semibold">${e.model}</td><td class="px-4 py-3 font-mono text-xs text-amber-300">${e.serial}</td><td class="px-4 py-3 min-w-[200px]">${condHtml(e)}</td><td class="px-4 py-3 text-xs">${e.status}</td><td class="px-3 text-xs">${e.status}</td><td class="px-4 py-3"><button onclick="openEquipModal('${e.id}')" class="text-xs bg-slate-800 border border-slate-600 px-3 py-1 rounded-lg">⚙ Настроить</button></td></tr>`).join('');
+      document.getElementById('equipmentTable').innerHTML = list.map(e => `<tr><td class="px-4 py-3 font-mono text-xs text-indigo-300">${safeId(e)}</td><td class="px-4 py-3 font-semibold">${e.model}</td><td class="px-4 py-3 font-mono text-xs text-amber-300">${e.serial}</td><td class="px-4 py-3 min-w-[200px]">${condHtml(e)}</td><td class="px-4 py-3 text-xs">${e.status}</td><td class="px-4 py-3"><button onclick="openEquipModal('${e.id}')" class="text-xs bg-slate-800 border border-slate-600 px-3 py-1 rounded-lg">⚙ Настроить</button></td></tr>`).join('');
       document.getElementById('equipmentToView').innerHTML = list.map(e => `<div class="bg-slate-900/70 border border-slate-700 rounded-xl p-3.5 space-y-2"><div class="flex justify-between"><span class="text-xs font-mono text-indigo-300">${safeId(e)}</span><span class="text-[11px] text-slate-400">Интервал: ${e.intervalMonths || 3} мес.</span></div><div class="font-bold text-sm">${e.model} (${e.serial})</div><div class="flex justify-between pt-2 border-t border-slate-800"><button onclick="quickTOFromCard('${e.id}')" class="text-xs bg-indigo-600 text-white px-3 py-1 rounded-lg">✓ ТО выполнено</button><button onclick="openEquipModal('${e.id}')" class="text-xs bg-slate-800 px-3 py-1 rounded-lg">Правка</button></div></div>`).join('');
     };
 
