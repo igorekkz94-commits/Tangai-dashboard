@@ -6,6 +6,7 @@
   <title>CoffeeB2B Analytics Pro</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     body { background:#0f172a; color:#f1f5f9; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif; }
     .card { background:#1e293b; border:1px solid #334155; border-radius:14px; }
@@ -16,7 +17,7 @@
     .app-locked { display:none !important; }
     .modal-backdrop { position:fixed; inset:0; background:rgba(2,6,23,0.8); backdrop-filter:blur(4px); display:none; align-items:center; justify-content:center; padding:14px; z-index:100; }
     .modal-backdrop.open { display:flex; }
-    .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(20px); background:#1e293b; border:1px solid #10b981; color:#f8fafc; padding:10px 16px; border-radius:999px; font-size:13px; font-weight:600; opacity:0; pointer-events:none; transition:0.25s; z-index:200; }
+    .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(20px); background:#1e293b; border:1px solid #10b981; color:#f8fafc; padding:10px 16px; border-radius:999px; font-size:13px; font-weight:600; opacity:0; pointer-events:none; transition:0.25s; z-index:200; white-space:nowrap; }
     .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
   </style>
 </head>
@@ -47,7 +48,7 @@
             <p class="text-xs text-slate-400">Оптовые поставки, сервис, аренда и логистика</p>
           </div>
           <div class="flex items-center gap-2">
-            <span id="syncStatus" class="text-xs text-slate-400 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">1С: Ожидание подключения</span>
+            <span id="syncStatus" class="text-xs text-slate-400 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">Ожидание выгрузки</span>
             <button onclick="logout()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-700">Выйти</button>
           </div>
         </div>
@@ -55,7 +56,7 @@
           <button onclick="generateReport()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs sm:text-sm px-3 sm:px-4 py-2.5 rounded-lg text-center">⚡ Экспресс-отчёт</button>
           <label class="cursor-pointer bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold text-xs sm:text-sm px-3 sm:px-4 py-2.5 rounded-lg text-center flex items-center justify-center">
             Загрузить выгрузку
-            <input type="file" id="fileUpload" accept=".csv,.json" class="hidden" />
+            <input type="file" id="fileUpload" accept=".xlsx,.xls,.csv,.json" class="hidden" />
           </label>
         </div>
       </div>
@@ -75,8 +76,8 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="card p-5">
             <p class="text-xs text-slate-400 uppercase tracking-wider">Выручка (месяц + Аренда)</p>
-            <p class="text-2xl font-bold mt-1">4 985 000 ₽</p>
-            <p class="text-xs text-emerald-400 mt-1">▲ +14.2% к прошлому</p>
+            <p class="text-2xl font-bold mt-1" id="kpi-revenue">0 ₽</p>
+            <p class="text-xs text-slate-400 mt-1" id="kpi-revenue-sub">Нет загруженных данных</p>
           </div>
           <div class="card p-5">
             <p class="text-xs text-slate-400 uppercase tracking-wider">Аппаратов в парке</p>
@@ -85,12 +86,12 @@
           </div>
           <div class="card p-5">
             <p class="text-xs text-slate-400 uppercase tracking-wider">Позиций на складе</p>
-            <p class="text-2xl font-bold mt-1" id="kpi-inv">6 SKU</p>
-            <p class="text-xs text-amber-400 mt-1">Class D (застой): <span id="kpi-dead">1</span></p>
+            <p class="text-2xl font-bold mt-1" id="kpi-inv">0 SKU</p>
+            <p class="text-xs text-amber-400 mt-1">Class D (застой): <span id="kpi-dead">0</span></p>
           </div>
           <div class="card p-5">
             <p class="text-xs text-slate-400 uppercase tracking-wider">Контроль дебиторки</p>
-            <p class="text-2xl font-bold mt-1 text-rose-400" id="kpi-debt">0 точки</p>
+            <p class="text-2xl font-bold mt-1 text-rose-400" id="kpi-debt">0 точек</p>
             <p class="text-xs text-slate-400 mt-1">Лимит 2 неоплаченных заказа</p>
           </div>
         </div>
@@ -100,7 +101,7 @@
             <canvas id="salesChart" height="120"></canvas>
           </div>
           <div class="card p-5">
-            <h2 class="text-sm font-semibold text-slate-200 mb-4">Структура выручки</h2>
+            <h2 class="text-sm font-semibold text-slate-200 mb-4">Структура остатков / выручки</h2>
             <canvas id="categoryChart" height="220"></canvas>
           </div>
         </div>
@@ -109,9 +110,12 @@
       <!-- СКЛАД -->
       <section id="section-inventory" class="hidden">
         <div class="card overflow-hidden">
-          <div class="p-4 border-b border-slate-700 flex justify-between items-center">
+          <div class="p-4 border-b border-slate-700 flex flex-wrap justify-between items-center gap-2">
             <h2 class="font-semibold">Складские остатки и ABCD-анализ</h2>
-            <span class="text-xs text-slate-400">Позиций: <span id="inv-count">6</span></span>
+            <div class="flex items-center gap-3">
+              <span class="text-xs text-slate-400">Позиций: <span id="inv-count">0</span></span>
+              <button onclick="clearInventory()" class="text-xs text-rose-400 hover:text-rose-300">Очистить</button>
+            </div>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-sm text-left min-w-[680px]">
@@ -127,7 +131,10 @@
       <!-- ЛОГИСТИКА -->
       <section id="section-logistics" class="hidden">
         <div class="card overflow-hidden">
-          <div class="p-4 border-b border-slate-700"><h2 class="font-semibold">Поставки в пути</h2></div>
+          <div class="p-4 border-b border-slate-700 flex justify-between items-center">
+            <h2 class="font-semibold">Поставки в пути</h2>
+            <button onclick="openLogisticsModal()" class="text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-md">+ Добавить рейс</button>
+          </div>
           <div class="overflow-x-auto">
             <table class="w-full text-sm text-left min-w-[640px]">
               <thead class="bg-slate-800/80 text-slate-400 uppercase text-xs">
@@ -179,7 +186,7 @@
         <div class="card overflow-hidden">
           <div class="p-4 border-b border-slate-700 flex justify-between items-center">
             <h2 class="font-semibold">Предзаказы и дебиторка</h2>
-            <button onclick="addMockOrder()" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-md">+ Новый заказ</button>
+            <button onclick="openOrderModal()" class="text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-md">+ Новый заказ</button>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-sm text-left min-w-[640px]">
@@ -194,7 +201,7 @@
     </main>
   </div>
 
-  <!-- МОДАЛКА -->
+  <!-- МОДАЛКА ОБОРУДОВАНИЯ -->
   <div id="equipModal" class="modal-backdrop" onclick="if(event.target===this) closeEquipModal()">
     <div class="card w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-4">
       <div class="flex justify-between items-center">
@@ -204,7 +211,7 @@
       <form onsubmit="saveEquipment(event)" class="space-y-3">
         <input type="hidden" id="editId" />
         <div class="grid grid-cols-2 gap-3">
-          <div><label class="block text-xs text-slate-400 mb-1">ID точки</label><input type="text" id="fPointId" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white outline-none" /></div>
+          <div><label class="block text-xs text-slate-400 mb-1">ID точки</label><input type="text" id="fPointId" required placeholder="ID-001" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white outline-none" /></div>
           <div><label class="block text-xs text-slate-400 mb-1">Тип</label><select id="fType" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"><option>Кофемашина</option><option>Кофемолка</option></select></div>
         </div>
         <div><label class="block text-xs text-slate-400 mb-1">Модель</label><input type="text" id="fModel" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white outline-none" /></div>
@@ -224,7 +231,7 @@
             <div><label class="block text-xs text-slate-400 mb-1">План / ТО (кг)</label><input type="number" id="fTargetKg" min="1" value="30" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" /></div>
           </div>
           <div id="rentFields" class="hidden grid grid-cols-2 gap-3">
-            <div><label class="block text-xs text-slate-400 mb-1">Аренда (₽/мес)</label><input type="number" id="fRentPrice" min="0" value="8500" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" /></div>
+            <div><label class="block text-xs text-slate-400 mb-1">Аренда (₽/мес)</label><input type="number" id="fRentPrice" min="0" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" /></div>
             <div><label class="block text-xs text-slate-400 mb-1">Оплата</label><select id="fRentStatus" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"><option>Оплачено</option><option>Ожидает оплаты</option><option>Просрочено</option></select></div>
           </div>
         </div>
@@ -251,7 +258,13 @@
   <div id="toast" class="toast">Сохранено</div>
 
   <script>
-    const ACCESS_CODE = '2026', AUTH_KEY = 'coffeeb2b_auth_ok', EQUIP_KEY = 'coffeeb2b_equipment_v2';
+    const ACCESS_CODE = '2026';
+    const AUTH_KEY = 'coffeeb2b_auth_ok';
+    const INV_KEY = 'coffeeb2b_inventory_clean_v1';
+    const LOG_KEY = 'coffeeb2b_logistics_clean_v1';
+    const EQ_KEY = 'coffeeb2b_equipment_clean_v1';
+    const ORD_KEY = 'coffeeb2b_orders_clean_v1';
+
     function checkAuth() {
       const ok = localStorage.getItem(AUTH_KEY) === '1';
       document.getElementById('lockScreen').classList.toggle('hidden', ok);
@@ -264,41 +277,37 @@
       else { err.textContent = 'Неверный код'; inp.value = ''; }
     }
     function logout() { localStorage.removeItem(AUTH_KEY); checkAuth(); }
-    function showToast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2000); }
+    function showToast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); }
+
+    // Чистые массивы (0 тестовых данных)
+    let inventoryData = JSON.parse(localStorage.getItem(INV_KEY) || '[]');
+    let logisticsData = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+    let equipmentData = JSON.parse(localStorage.getItem(EQ_KEY) || '[]');
+    let clientsAccounts = JSON.parse(localStorage.getItem(ORD_KEY) || '[]');
+
+    const saveAll = () => {
+      localStorage.setItem(INV_KEY, JSON.stringify(inventoryData));
+      localStorage.setItem(LOG_KEY, JSON.stringify(logisticsData));
+      localStorage.setItem(EQ_KEY, JSON.stringify(equipmentData));
+      localStorage.setItem(ORD_KEY, JSON.stringify(clientsAccounts));
+    };
+
+    let equipFilter = 'all', modalContract = 'grain';
+    const safeId = e => e.pointId || 'Без ID';
 
     function mapRussianHeaders(row) {
-      const mapped = {};
+      const mapped = { name: '', qty: 0, min: 0, monthlyUsage: 0, abc: '' };
       for (let key in row) {
-        const k = key.trim().toLowerCase();
-        if (k.includes('номенклатур') || k.includes('товар') || k.includes('название') || k.includes('sku')) mapped.name = row[key];
-        else if (k.includes('количеств') || k.includes('остат') || k.includes('qty')) mapped.qty = Number(row[key]) || 0;
-        else if (k.includes('мин') || k.includes('порог') || k.includes('min')) mapped.min = Number(row[key]) || 0;
-        else if (k.includes('расход') || k.includes('продаж') || k.includes('usage') || k.includes('month')) mapped.monthlyUsage = Number(row[key]) || 0;
-        else if (k.includes('класс') || k.includes('abc')) mapped.abc = row[key];
+        const k = String(key).trim().toLowerCase();
+        const val = row[key];
+        if (!mapped.name && (k.includes('номенклатур') || k.includes('товар') || k.includes('название') || k.includes('наименован') || k.includes('sku'))) mapped.name = String(val).trim();
+        else if (k.includes('количеств') || k.includes('остат') || k.includes('qty') || k.includes('конечный остаток')) mapped.qty = parseFloat(String(val).replace(',', '.').replace(/\s/g, '')) || 0;
+        else if (k.includes('мин') || k.includes('порог') || k.includes('min')) mapped.min = parseFloat(String(val).replace(',', '.').replace(/\s/g, '')) || 0;
+        else if (k.includes('расход') || k.includes('продаж') || k.includes('usage') || k.includes('месяц')) mapped.monthlyUsage = parseFloat(String(val).replace(',', '.').replace(/\s/g, '')) || 0;
+        else if (k.includes('класс') || k.includes('abc')) mapped.abc = String(val).trim().toUpperCase();
       }
       return mapped;
     }
-
-    let inventoryData = [];
-    const logisticsData = [
-      { id: 'TR-301', item: 'Кофе Бразилия Сантос 1 кг', qty: '500 кг', supplier: 'Обжарщик А', date: '21.12.2026', status: 'В пути' },
-      { id: 'TR-302', item: 'Сироп Карамель 1 л', qty: '120 шт', supplier: 'Склад Сиропы', date: '23.12.2026', status: 'Формирование' },
-      { id: 'TR-303', item: 'Стаканы 350 мл крафт', qty: '100 уп', supplier: 'Упаковка Трейд', date: '25.12.2026', status: 'В пути' }
-    ];
-    const DEFAULT_EQ = [
-      { id:'eq-1', pointId:'ID-104', type:'Кофемашина', model:'La Marzocco Linea PB', serial:'LM-884920', contract:'grain', currentKg:35, targetKg:30, rentPrice:0, rentStatus:'Оплачено', status:'В работе', intervalMonths:3, logs:[{date:'10.11.2026', note:'Плановое ТО'}] },
-      { id:'eq-2', pointId:'ID-105', type:'Кофемашина', model:'Simonelli Appia Life 2Gr', serial:'SA-110293', contract:'combo', currentKg:12, targetKg:20, rentPrice:8500, rentStatus:'Ожидает оплаты', status:'Требуется ТО', intervalMonths:3, logs:[] },
-      { id:'eq-3', pointId:'ID-106', type:'Кофемолка', model:'Mazzer Robur S', serial:'MZ-559382', contract:'rent', currentKg:15, targetKg:25, rentPrice:4500, rentStatus:'Оплачено', status:'В работе', intervalMonths:4, logs:[{date:'01.12.2026', note:'Чистка жерновов'}] }
-    ];
-    let equipmentData = JSON.parse(localStorage.getItem(EQUIP_KEY) || 'null') || DEFAULT_EQ;
-    let clientsAccounts = [
-      { id:'ID-401', unpaidCount:2, pendingItem:'Кофе 30 кг, сиропы 12 шт', pendingSum:'92 400 ₽' },
-      { id:'ID-402', unpaidCount:0, pendingItem:'Стаканы 20 уп, чай 5 кг', pendingSum:'38 000 ₽' },
-      { id:'ID-403', unpaidCount:3, pendingItem:'Кофе 120 кг, ТО 3 точек', pendingSum:'345 000 ₽' }
-    ];
-    let equipFilter = 'all', modalContract = 'grain';
-    const saveEq = () => localStorage.setItem(EQUIP_KEY, JSON.stringify(equipmentData));
-    const safeId = e => e.pointId || e.id_tochki || 'Без ID';
 
     function switchTab(tab) {
       ['overview','inventory','logistics','service','orders'].forEach(t => {
@@ -326,78 +335,118 @@
       renderEquipment();
     }
 
+    function clearInventory() {
+      if (!confirm('Очистить все позиции склада?')) return;
+      inventoryData = [];
+      saveAll();
+      renderTables();
+      showToast('Склад очищен');
+    }
+
     function renderTables() {
-      const active = inventoryData.filter(i => !(i.qty>0 && i.lastMonthSales===0));
-      const dead = inventoryData.filter(i => i.qty>0 && i.lastMonthSales===0);
+      // KPI Выручка (из аренды + заказов)
+      const rentSum = equipmentData.reduce((acc, e) => acc + (Number(e.rentPrice) || 0), 0);
+      document.getElementById('kpi-revenue').textContent = rentSum.toLocaleString('ru-RU') + ' ₽';
+      document.getElementById('kpi-revenue-sub').textContent = rentSum > 0 ? 'По аренде оборудования' : 'Загрузите выгрузку из 1С';
+
+      // Склад
+      const active = inventoryData.filter(i => !(i.qty > 0 && i.monthlyUsage === 0));
+      const dead = inventoryData.filter(i => i.qty > 0 && i.monthlyUsage === 0);
       document.getElementById('inv-count').textContent = inventoryData.length;
       document.getElementById('kpi-inv').textContent = inventoryData.length + ' SKU';
       document.getElementById('kpi-dead').textContent = dead.length;
-      let h = active.map(i => {
-        const d = i.monthlyUsage>0 ? Math.round(i.qty/(i.monthlyUsage/30)) : 999, crit = d<=7;
-        const badge = i.abc==='A' ? 'bg-rose-500/20 text-rose-400' : (i.abc==='B' ? 'bg-amber-500/20 text-amber-400' : 'bg-slate-700 text-slate-300');
-        return `<tr class="hover:bg-slate-800/40"><td class="px-4 py-3 font-medium">${i.name}</td><td class="px-4 py-3"><span class="px-2 py-0.5 text-xs rounded-full ${badge}">Class ${i.abc||'B'}</span></td><td class="px-4 py-3 font-semibold">${i.qty}</td><td class="px-4 py-3 text-slate-400">${i.min||10}</td><td class="px-4 py-3 text-slate-400">${i.monthlyUsage||0}</td><td class="px-4 py-3 font-semibold ${crit?'text-rose-400':''}">~${d>365?'∞':d+' дн.'}</td><td class="px-4 py-3"><span class="px-2 py-0.5 text-xs rounded-full ${crit?'bg-rose-500/20 text-rose-400':'bg-emerald-500/20 text-emerald-400'}">${crit?'⚠️ Срочно заказать':'✓ Норма'}</span></td></tr>`;
-      }).join('');
-      h += dead.map(i => `<tr class="bg-rose-950/20"><td class="px-4 py-3 text-rose-300 font-medium">${i.name}</td><td class="px-4 py-3"><span class="px-2 py-0.5 text-xs rounded-full bg-rose-600/40 text-rose-100 font-bold">Class D</span></td><td class="px-4 py-3">${i.qty}</td><td class="px-4 py-3">${i.min||10}</td><td class="px-4 py-3">0</td><td class="px-4 py-3 text-rose-400 font-bold">НЕТ ПРОДАЖ</td><td class="px-4 py-3 text-rose-300 text-xs">⚠️ Застой</td></tr>`).join('');
-      document.getElementById('inventoryTable').innerHTML = h;
 
-      document.getElementById('logisticsTable').innerHTML = logisticsData.map(l => `<tr class="hover:bg-slate-800/40"><td class="px-4 py-3 text-amber-400 font-mono text-xs">${l.id}</td><td class="px-4 py-3 font-medium">${l.item}</td><td class="px-4 py-3">${l.qty}</td><td class="px-4 py-3 text-slate-400">${l.supplier}</td><td class="px-4 py-3 font-semibold">${l.date}</td><td class="px-4 py-3"><span class="px-2 py-0.5 text-xs rounded-full bg-amber-500/20 text-amber-400">${l.status}</span></td></tr>`).join('');
+      if (!inventoryData.length) {
+        document.getElementById('inventoryTable').innerHTML = '<tr><td colspan="7" class="px-4 py-10 text-center text-slate-400 text-xs">Склад пуст. Нажмите «Загрузить выгрузку» (XLSX, CSV или JSON).</td></tr>';
+      } else {
+        let h = active.map(i => {
+          const d = i.monthlyUsage > 0 ? Math.round(i.qty / (i.monthlyUsage / 30)) : 999;
+          const crit = i.min > 0 ? i.qty < i.min : d <= 7;
+          const cls = i.abc || 'B';
+          const badge = cls === 'A' ? 'bg-rose-500/20 text-rose-400' : (cls === 'B' ? 'bg-amber-500/20 text-amber-400' : 'bg-slate-700 text-slate-300');
+          return `<tr class="hover:bg-slate-800/40"><td class="px-4 py-3 font-medium">${i.name}</td><td class="px-4 py-3"><span class="px-2 py-0.5 text-xs rounded-full ${badge}">Class ${cls}</span></td><td class="px-4 py-3 font-semibold">${i.qty}</td><td class="px-4 py-3 text-slate-400">${i.min || '—'}</td><td class="px-4 py-3 text-slate-400">${i.monthlyUsage || 0}</td><td class="px-4 py-3 font-semibold ${crit ? 'text-rose-400' : ''}">${d > 365 ? '∞' : '~' + d + ' дн.'}</td><td class="px-4 py-3"><span class="px-2 py-0.5 text-xs rounded-full ${crit ? 'bg-rose-500/20 text-rose-400' : 'bg-emerald-500/20 text-emerald-400'}">${crit ? '⚠️ Срочно заказать' : '✓ Норма'}</span></td></tr>`;
+        }).join('');
+        h += dead.map(i => `<tr class="bg-rose-950/20"><td class="px-4 py-3 text-rose-300 font-medium">${i.name}</td><td class="px-4 py-3"><span class="px-2 py-0.5 text-xs rounded-full bg-rose-600/40 text-rose-100 font-bold">Class D</span></td><td class="px-4 py-3">${i.qty}</td><td class="px-4 py-3">${i.min || '—'}</td><td class="px-4 py-3">0</td><td class="px-4 py-3 text-rose-400 font-bold">НЕТ ПРОДАЖ</td><td class="px-4 py-3 text-rose-300 text-xs">⚠️ Застой</td></tr>`).join('');
+        document.getElementById('inventoryTable').innerHTML = h;
+      }
 
+      // Логистика
+      if (!logisticsData.length) {
+        document.getElementById('logisticsTable').innerHTML = '<tr><td colspan="6" class="px-4 py-10 text-center text-slate-400 text-xs">Поставок в пути нет. Нажмите «+ Добавить рейс».</td></tr>';
+      } else {
+        document.getElementById('logisticsTable').innerHTML = logisticsData.map(l => `<tr class="hover:bg-slate-800/40"><td class="px-4 py-3 text-amber-400 font-mono text-xs">${l.id}</td><td class="px-4 py-3 font-medium">${l.item}</td><td class="px-4 py-3">${l.qty}</td><td class="px-4 py-3 text-slate-400">${l.supplier}</td><td class="px-4 py-3 font-semibold">${l.date}</td><td class="px-4 py-3"><span class="px-2 py-0.5 text-xs rounded-full bg-amber-500/20 text-amber-400">${l.status}</span></td></tr>`).join('');
+      }
+
+      // Заказы
       let blocked = 0;
-      document.getElementById('ordersTable').innerHTML = clientsAccounts.map(c => {
-        const b = c.unpaidCount>=2; if (b) blocked++;
-        return `<tr class="${b?'bg-rose-950/20':''}"><td class="px-4 py-3 font-mono text-xs text-amber-400">${c.id}</td><td class="px-4 py-3 font-semibold ${b?'text-rose-400':''}">${c.unpaidCount}</td><td class="px-4 py-3">${c.pendingItem}</td><td class="px-4 py-3 font-semibold">${c.pendingSum}</td><td class="px-4 py-3"><span class="px-2 py-0.5 text-xs rounded-full ${b?'bg-rose-500/20 text-rose-400':'bg-emerald-500/20 text-emerald-400'}">${b?'⛔ Блокировка':'✓ Разрешено'}</span></td></tr>`;
-      }).join('');
-      document.getElementById('kpi-debt').textContent = blocked + ' точки';
+      if (!clientsAccounts.length) {
+        document.getElementById('ordersTable').innerHTML = '<tr><td colspan="5" class="px-4 py-10 text-center text-slate-400 text-xs">Заказов нет. Нажмите «+ Новый заказ».</td></tr>';
+      } else {
+        document.getElementById('ordersTable').innerHTML = clientsAccounts.map(c => {
+          const b = c.unpaidCount >= 2; if (b) blocked++;
+          return `<tr class="${b ? 'bg-rose-950/20' : ''}"><td class="px-4 py-3 font-mono text-xs text-amber-400">${c.id}</td><td class="px-4 py-3 font-semibold ${b ? 'text-rose-400' : ''}">${c.unpaidCount}</td><td class="px-4 py-3">${c.pendingItem}</td><td class="px-4 py-3 font-semibold">${c.pendingSum}</td><td class="px-4 py-3"><span class="px-2 py-0.5 text-xs rounded-full ${b ? 'bg-rose-500/20 text-rose-400' : 'bg-emerald-500/20 text-emerald-400'}">${b ? '⛔ Блокировка' : '✓ Разрешено'}</span></td></tr>`;
+        }).join('');
+      }
+      document.getElementById('kpi-debt').textContent = blocked + ' точек';
+
       renderEquipment();
+      updateCharts();
     }
 
     function condHtml(e) {
       let s = '';
-      if (e.contract==='grain'||e.contract==='combo') {
-        const cur=+e.currentKg||0, tgt=Math.max(1,+e.targetKg||30), pct=Math.min(100,Math.round(cur/tgt*100));
-        s += `<div class="space-y-1"><div class="flex justify-between text-xs text-slate-400"><span>Зерно: <strong class="text-white">${cur}/${tgt} кг</strong></span><span>${pct}%</span></div><div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full ${cur>=tgt?'bg-emerald-500':'bg-amber-500'}" style="width:${pct}%"></div></div></div>`;
+      if (e.contract === 'grain' || e.contract === 'combo') {
+        const cur = +e.currentKg || 0, tgt = Math.max(1, +e.targetKg || 30), pct = Math.min(100, Math.round(cur / tgt * 100));
+        s += `<div class="space-y-1"><div class="flex justify-between text-xs text-slate-400"><span>Зерно: <strong class="text-white">${cur}/${tgt} кг</strong></span><span>${pct}%</span></div><div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full ${cur >= tgt ? 'bg-emerald-500' : 'bg-amber-500'}" style="width:${pct}%"></div></div></div>`;
       }
-      if (e.contract==='rent'||e.contract==='combo') {
-        s += `<div class="flex justify-between items-center bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs mt-1"><span>Аренда: <strong>${(+e.rentPrice||0).toLocaleString('ru-RU')} ₽</strong></span><span class="text-amber-300">${e.rentStatus||'Оплачено'}</span></div>`;
+      if (e.contract === 'rent' || e.contract === 'combo') {
+        s += `<div class="flex justify-between items-center bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs mt-1"><span>Аренда: <strong>${(+e.rentPrice || 0).toLocaleString('ru-RU')} ₽</strong></span><span class="text-amber-300">${e.rentStatus || 'Оплачено'}</span></div>`;
       }
       return s;
     }
 
     function renderEquipment() {
-      const q = (document.getElementById('equipSearch')?.value||'').toLowerCase();
+      const q = (document.getElementById('equipSearch')?.value || '').toLowerCase();
       document.getElementById('kpi-service').textContent = equipmentData.length + ' шт.';
-      document.getElementById('kpi-unprofitable').textContent = equipmentData.filter(e => e.status==='Требуется ТО'||(e.contract!=='rent'&&e.currentKg<e.targetKg)).length;
+      document.getElementById('kpi-unprofitable').textContent = equipmentData.filter(e => e.status === 'Требуется ТО' || (e.contract !== 'rent' && e.currentKg < e.targetKg)).length;
       const list = equipmentData.filter(e => {
-        if (!(safeId(e).toLowerCase().includes(q)||(e.model||'').toLowerCase().includes(q)||(e.serial||'').toLowerCase().includes(q))) return false;
-        if (equipFilter==='grain') return e.contract==='grain'||e.contract==='combo';
-        if (equipFilter==='rent') return e.contract==='rent'||e.contract==='combo';
-        if (equipFilter==='to') return e.status==='Требуется ТО';
+        if (!(safeId(e).toLowerCase().includes(q) || (e.model || '').toLowerCase().includes(q) || (e.serial || '').toLowerCase().includes(q))) return false;
+        if (equipFilter === 'grain') return e.contract === 'grain' || e.contract === 'combo';
+        if (equipFilter === 'rent') return e.contract === 'rent' || e.contract === 'combo';
+        if (equipFilter === 'to') return e.status === 'Требуется ТО';
         return true;
       });
-      document.getElementById('equipmentCards').innerHTML = list.map(e => `<div class="bg-slate-900/70 border border-slate-700 rounded-xl p-3.5 space-y-2"><div class="flex gap-1.5"><span class="px-2 py-0.5 text-[11px] font-mono font-bold rounded bg-indigo-500/20 text-indigo-300">${safeId(e)}</span><span class="px-2 py-0.5 text-[11px] rounded bg-emerald-500/20 text-emerald-400">${e.status}</span></div><div class="font-bold text-sm">${e.model}</div><input type="text" value="${e.serial}" onchange="updateSerialInline('${e.id}',this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 font-mono text-xs text-amber-300"/>${condHtml(e)}<div class="flex justify-between pt-2 border-t border-slate-800"><span class="text-[11px] text-slate-400">ТО: ${(e.logs||[]).length}</span><button onclick="openEquipModal('${e.id}')" class="text-xs bg-slate-800 border border-slate-600 px-3 py-1 rounded-lg">⚙ Настроить</button></div></div>`).join('');
+      if (!list.length) {
+        const empty = '<div class="text-center py-8 text-xs text-slate-400">Аппаратов нет. Нажмите «+ Добавить аппарат».</div>';
+        document.getElementById('equipmentCards').innerHTML = empty;
+        document.getElementById('equipmentTable').innerHTML = `<tr><td colspan="6">${empty}</td></tr>`;
+        document.getElementById('equipmentToView').innerHTML = empty;
+        return;
+      }
+      document.getElementById('equipmentCards').innerHTML = list.map(e => `<div class="bg-slate-900/70 border border-slate-700 rounded-xl p-3.5 space-y-2"><div class="flex gap-1.5"><span class="px-2 py-0.5 text-[11px] font-mono font-bold rounded bg-indigo-500/20 text-indigo-300">${safeId(e)}</span><span class="px-2 py-0.5 text-[11px] rounded bg-emerald-500/20 text-emerald-400">${e.status}</span></div><div class="font-bold text-sm">${e.model}</div><input type="text" value="${e.serial}" onchange="updateSerialInline('${e.id}',this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 font-mono text-xs text-amber-300"/>${condHtml(e)}<div class="flex justify-between pt-2 border-t border-slate-800"><span class="text-[11px] text-slate-400">ТО: ${(e.logs || []).length}</span><button onclick="openEquipModal('${e.id}')" class="text-xs bg-slate-800 border border-slate-600 px-3 py-1 rounded-lg">⚙ Настроить</button></div></div>`).join('');
       document.getElementById('equipmentTable').innerHTML = list.map(e => `<tr><td class="px-4 py-3 font-mono text-xs text-indigo-300">${safeId(e)}</td><td class="px-4 py-3 font-semibold">${e.model}</td><td class="px-4 py-3 font-mono text-xs text-amber-300">${e.serial}</td><td class="px-4 py-3 min-w-[200px]">${condHtml(e)}</td><td class="px-4 py-3 text-xs">${e.status}</td><td class="px-4 py-3"><button onclick="openEquipModal('${e.id}')" class="text-xs bg-slate-800 border border-slate-600 px-3 py-1 rounded-lg">⚙ Настроить</button></td></tr>`).join('');
-      document.getElementById('equipmentToView').innerHTML = list.map(e => `<div class="bg-slate-900/70 border border-slate-700 rounded-xl p-3.5 space-y-2"><div class="flex justify-between"><span class="text-xs font-mono text-indigo-300">${safeId(e)}</span><span class="text-[11px] text-slate-400">Интерул: ${e.intervalMonths||3} мес.</span></div><div class="font-bold text-sm">${e.model} (${e.serial})</div><div class="flex justify-between pt-2 border-t border-slate-800"><button onclick="quickTOFromCard('${e.id}')" class="text-xs bg-indigo-600 text-white px-3 py-1 rounded-lg">✓ ТО выполнено</button><button onclick="openEquipModal('${e.id}')" class="text-xs bg-slate-800 px-3 py-1 rounded-lg">Правка</button></div></div>`).join('');
+      document.getElementById('equipmentToView').innerHTML = list.map(e => `<div class="bg-slate-900/70 border border-slate-700 rounded-xl p-3.5 space-y-2"><div class="flex justify-between"><span class="text-xs font-mono text-indigo-300">${safeId(e)}</span><span class="text-[11px] text-slate-400">Интервал: ${e.intervalMonths || 3} мес.</span></div><div class="font-bold text-sm">${e.model} (${e.serial})</div><div class="flex justify-between pt-2 border-t border-slate-800"><button onclick="quickTOFromCard('${e.id}')" class="text-xs bg-indigo-600 text-white px-3 py-1 rounded-lg">✓ ТО выполнено</button><button onclick="openEquipModal('${e.id}')" class="text-xs bg-slate-800 px-3 py-1 rounded-lg">Правка</button></div></div>`).join('');
     }
-    function updateSerialInline(id, val) { const e = equipmentData.find(x=>x.id===id); if(e){e.serial=val.trim(); saveEq(); showToast('Серийник обновлён');} }
+    function updateSerialInline(id, val) { const e = equipmentData.find(x => x.id === id); if (e) { e.serial = val.trim(); saveAll(); showToast('Серийник обновлён'); } }
     function setContractUI(t) {
       modalContract = t;
-      document.querySelectorAll('.seg-btn').forEach(b => b.className = b.dataset.contract===t ? 'seg-btn py-1.5 rounded-md text-xs font-semibold bg-indigo-600 text-white' : 'seg-btn py-1.5 rounded-md text-xs font-semibold text-slate-400');
-      document.getElementById('grainFields').classList.toggle('hidden', t==='rent');
-      document.getElementById('rentFields').classList.toggle('hidden', t==='grain');
+      document.querySelectorAll('.seg-btn').forEach(b => b.className = b.dataset.contract === t ? 'seg-btn py-1.5 rounded-md text-xs font-semibold bg-indigo-600 text-white' : 'seg-btn py-1.5 rounded-md text-xs font-semibold text-slate-400');
+      document.getElementById('grainFields').classList.toggle('hidden', t === 'rent');
+      document.getElementById('rentFields').classList.toggle('hidden', t === 'grain');
     }
-    function openEquipModal(id='') {
+    function openEquipModal(id = '') {
       const ed = Boolean(id);
       document.getElementById('editId').value = id;
       document.getElementById('deleteBtn').classList.toggle('hidden', !ed);
       document.getElementById('quickToBtn').classList.toggle('hidden', !ed);
       if (ed) {
-        const e = equipmentData.find(x=>x.id===id);
-        fPointId.value=safeId(e); fType.value=e.type||'Кофемашина'; fModel.value=e.model; fSerial.value=e.serial; fStatus.value=e.status;
-        fCurrentKg.value=e.currentKg??0; fTargetKg.value=e.targetKg??30; fRentPrice.value=e.rentPrice??8500; fRentStatus.value=e.rentStatus||'Оплачено'; fInterval.value=e.intervalMonths??3;
-        setContractUI(e.contract||'grain');
-        logList.innerHTML = (e.logs||[]).map(l=>`<div class="flex justify-between bg-slate-950 px-2 py-1 rounded text-xs"><span>${l.note}</span><span class="text-slate-500">${l.date}</span></div>`).join('');
+        const e = equipmentData.find(x => x.id === id);
+        fPointId.value = safeId(e); fType.value = e.type || 'Кофемашина'; fModel.value = e.model; fSerial.value = e.serial; fStatus.value = e.status;
+        fCurrentKg.value = e.currentKg ?? 0; fTargetKg.value = e.targetKg ?? 30; fRentPrice.value = e.rentPrice ?? 0; fRentStatus.value = e.rentStatus || 'Оплачено'; fInterval.value = e.intervalMonths ?? 3;
+        setContractUI(e.contract || 'grain');
+        logList.innerHTML = (e.logs || []).map(l => `<div class="flex justify-between bg-slate-950 px-2 py-1 rounded text-xs"><span>${l.note}</span><span class="text-slate-500">${l.date}</span></div>`).join('');
       } else {
-        fPointId.value=''; fModel.value=''; fSerial.value=''; fCurrentKg.value=0; fTargetKg.value=30; setContractUI('grain'); logList.innerHTML='';
+        fPointId.value = ''; fModel.value = ''; fSerial.value = ''; fCurrentKg.value = 0; fTargetKg.value = 30; fRentPrice.value = 0; setContractUI('grain'); logList.innerHTML = '';
       }
       document.getElementById('equipModal').classList.add('open');
     }
@@ -405,69 +454,120 @@
     function saveEquipment(ev) {
       ev.preventDefault();
       const id = document.getElementById('editId').value;
-      const d = { pointId:fPointId.value.trim(), type:fType.value, model:fModel.value.trim(), serial:fSerial.value.trim(), status:fStatus.value, contract:modalContract, currentKg:+fCurrentKg.value||0, targetKg:Math.max(1,+fTargetKg.value||30), rentPrice:+fRentPrice.value||0, rentStatus:fRentStatus.value, intervalMonths:+fInterval.value||3 };
-      if (id) { const i=equipmentData.findIndex(x=>x.id===id); if(i>-1) equipmentData[i]={...equipmentData[i],...d}; }
-      else equipmentData.unshift({id:'eq-'+Date.now(),...d,logs:[]});
-      saveEq(); closeEquipModal(); renderEquipment(); showToast('Сохранено');
+      const d = { pointId: fPointId.value.trim(), type: fType.value, model: fModel.value.trim(), serial: fSerial.value.trim(), status: fStatus.value, contract: modalContract, currentKg: +fCurrentKg.value || 0, targetKg: Math.max(1, +fTargetKg.value || 30), rentPrice: +fRentPrice.value || 0, rentStatus: fRentStatus.value, intervalMonths: +fInterval.value || 3 };
+      if (id) { const i = equipmentData.findIndex(x => x.id === id); if (i > -1) equipmentData[i] = { ...equipmentData[i], ...d }; }
+      else equipmentData.unshift({ id: 'eq-' + Date.now(), ...d, logs: [] });
+      saveAll(); closeEquipModal(); renderTables(); showToast('Сохранено');
     }
-    function deleteEquipment() { equipmentData = equipmentData.filter(x=>x.id!==editId.value); saveEq(); closeEquipModal(); renderEquipment(); showToast('Удалено'); }
-    function recordQuickTO() { const e=equipmentData.find(x=>x.id===editId.value); if(e){e.logs=e.logs||[]; e.logs.unshift({date:new Date().toLocaleDateString('ru-RU'),note:fToNote.value||'Плановое ТО'}); e.currentKg=0; e.status='В работе'; saveEq(); renderEquipment(); closeEquipModal(); showToast('ТО записано');} }
-    function quickTOFromCard(id) { const e=equipmentData.find(x=>x.id===id); if(e){e.logs=e.logs||[]; e.logs.unshift({date:new Date().toLocaleDateString('ru-RU'),note:'Плановое ТО'}); e.currentKg=0; e.status='В работе'; saveEq(); renderEquipment(); showToast('ТО отмечено');} }
-    function addMockOrder() { clientsAccounts.push({id:'ID-'+(401+clientsAccounts.length),unpaidCount:0,pendingItem:'Кофе 15 кг',pendingSum:'24 000 ₽'}); renderTables(); }
-    function generateReport() { alert('ЭКСПРЕСС-ОТЧЕТ:\nВыручка: 4 985 000 ₽\nАппаратов: '+equipmentData.length); }
-    
-    // Обработка загрузки файла
+    function deleteEquipment() { equipmentData = equipmentData.filter(x => x.id !== editId.value); saveAll(); closeEquipModal(); renderTables(); showToast('Удалено'); }
+    function recordQuickTO() { const e = equipmentData.find(x => x.id === editId.value); if (e) { e.logs = e.logs || []; e.logs.unshift({ date: new Date().toLocaleDateString('ru-RU'), note: fToNote.value || 'Плановое ТО' }); e.currentKg = 0; e.status = 'В работе'; saveAll(); renderTables(); closeEquipModal(); showToast('ТО записано'); } }
+    function quickTOFromCard(id) { const e = equipmentData.find(x => x.id === id); if (e) { e.logs = e.logs || []; e.logs.unshift({ date: new Date().toLocaleDateString('ru-RU'), note: 'Плановое ТО' }); e.currentKg = 0; e.status = 'В работе'; saveAll(); renderTables(); showToast('ТО отмечено'); } }
+
+    function openLogisticsModal() {
+      const id = prompt('№ Рейса (например, TR-101):'); if (!id) return;
+      const item = prompt('Груз / товар:'); if (!item) return;
+      const qty = prompt('Объем (например, 200 кг):') || '—';
+      const supplier = prompt('Поставщик:') || '—';
+      const date = prompt('Ожидаемая дата:') || new Date().toLocaleDateString('ru-RU');
+      logisticsData.unshift({ id, item, qty, supplier, date, status: 'В пути' });
+      saveAll(); renderTables(); showToast('Рейс добавлен');
+    }
+
+    function openOrderModal() {
+      const id = prompt('ID точки (например, ID-101):'); if (!id) return;
+      const unpaidCount = Number(prompt('Неоплаченных заказов (число):', '0')) || 0;
+      const pendingItem = prompt('Заявка:') || '—';
+      const pendingSum = prompt('Сумма:') || '0 ₽';
+      clientsAccounts.unshift({ id, unpaidCount, pendingItem, pendingSum });
+      saveAll(); renderTables(); showToast('Заказ добавлен');
+    }
+
+    function generateReport() {
+      alert(`ЭКСПРЕСС-ОТЧЕТ:\nПозиций на складе: ${inventoryData.length}\nАппаратов в парке: ${equipmentData.length}\nРейсов в пути: ${logisticsData.length}\nЗаказов: ${clientsAccounts.length}`);
+    }
+
+    // ЗАГРУЗКА ФАЙЛОВ (.xlsx, .xls, .csv, .json)
     document.getElementById('fileUpload').addEventListener('change', e => {
       const file = e.target.files[0];
       if (!file) return;
-      document.getElementById('syncStatus').textContent='Загружен: '+file.name;
-      const reader = new FileReader();
-      reader.onload = function(evt) {
-        const text = evt.target.result;
-        // Убираем возможные лишние пустые строки в начале/конце
-        const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
-        if (lines.length < 2) return;
-        
-        // Корректный парсинг CSV с учетом кавычек
-        function parseCSVLine(line) {
-          const result = [];
-          let current = '';
-          let inQuotes = false;
-          for (let i = 0; i < line.length; i++) {
-            const char = line[i];
-            if (char === '"') {
-              inQuotes = !inQuotes;
-            } else if (char === ',' && !inQuotes) {
-              result.push(current.trim());
-              current = '';
-            } else {
-              current += char;
-            }
-          }
-          result.push(current.trim());
-          return result;
-        }
+      const ext = file.name.split('.').pop().toLowerCase();
+      document.getElementById('syncStatus').textContent = 'Загружен: ' + file.name;
 
-        const headers = parseCSVLine(lines[0]).map(h => h.replace(/^["']|["']$/g, '').trim());
-        const rows = lines.slice(1).map(l => {
-          const values = parseCSVLine(l);
-          const obj = {};
-          headers.forEach((h, idx) => obj[h] = values[idx] || '');
-          return obj;
-        });
-        
-        inventoryData = rows.map(mapRussianHeaders).filter(r => r.name);
-        saveEq();
-        renderTables();
-        showToast('Загружено позиций: ' + inventoryData.length);
-      };
-      reader.readAsText(file, 'WINDOWS-1251'); // Поддержка кодировки Win-1251 (стандарт 1С)
+      if (ext === 'xlsx' || ext === 'xls') {
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+          inventoryData = rows.map(mapRussianHeaders).filter(r => r.name);
+          saveAll();
+          renderTables();
+          switchTab('inventory');
+          showToast(`Excel загружен: ${inventoryData.length} поз.`);
+        };
+        reader.readAsArrayBuffer(file);
+      } else if (ext === 'json') {
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+          try {
+            const parsed = JSON.parse(evt.target.result);
+            const arr = Array.isArray(parsed) ? parsed : (parsed.inventory || []);
+            inventoryData = arr.map(mapRussianHeaders).filter(r => r.name);
+            saveAll(); renderTables(); switchTab('inventory');
+            showToast(`JSON загружен: ${inventoryData.length} поз.`);
+          } catch { showToast('Ошибка чтения JSON'); }
+        };
+        reader.readAsText(file, 'UTF-8');
+      } else {
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+          const wb = XLSX.read(evt.target.result, { type: 'string' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+          inventoryData = rows.map(mapRussianHeaders).filter(r => r.name);
+          saveAll(); renderTables(); switchTab('inventory');
+          showToast(`CSV загружен: ${inventoryData.length} поз.`);
+        };
+        reader.readAsText(file, 'WINDOWS-1251');
+      }
+      e.target.value = '';
     });
 
-    new Chart(salesChart, { type:'line', data:{ labels:['Июл','Авг','Сен','Окт','Ноя','Дек'], datasets:[{label:'Кофе',data:[2100,2350,2500,2700,2900,3200],borderColor:'#f59e0b',tension:0.3},{label:'Чай/Сиропы/Уп.',data:[850,920,980,1050,1120,1250],borderColor:'#38bdf8',tension:0.3},{label:'Сервис и Аренда',data:[220,260,240,310,340,535],borderColor:'#10b981',tension:0.3}] }, options:{ plugins:{legend:{labels:{color:'#cbd5e1'}}}, scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}} } });
-    new Chart(categoryChart, { type:'doughnut', data:{ labels:['Кофе','Упаковка','Сиропы','Чай','Аренда','Застой (D)'], datasets:[{data:[60,13,9,6,12,0],backgroundColor:['#f59e0b','#38bdf8','#a855f7','#10b981','#fbbf24','#ef4444'],borderWidth:0}] }, options:{ plugins:{legend:{position:'bottom',labels:{color:'#cbd5e1'}}} } });
+    // ГРАФИКИ
+    const salesChartInst = new Chart(document.getElementById('salesChart'), {
+      type: 'line',
+      data: {
+        labels: ['Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'],
+        datasets: [{ label: 'Выручка / Аренда', data: [0, 0, 0, 0, 0, 0], borderColor: '#f59e0b', tension: 0.3 }]
+      },
+      options: { plugins: { legend: { labels: { color: '#cbd5e1' } } }, scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' }, beginAtZero: true } } }
+    });
 
-    checkAuth(); renderTables();
+    const catChartInst = new Chart(document.getElementById('categoryChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Class A', 'Class B', 'Class C', 'Class D'],
+        datasets: [{ data: [0, 0, 0, 0], backgroundColor: ['#f43f5e', '#f59e0b', '#64748b', '#991b1b'], borderWidth: 0 }]
+      },
+      options: { plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1' } } } }
+    });
+
+    function updateCharts() {
+      const rentSum = Math.round(equipmentData.reduce((acc, e) => acc + (Number(e.rentPrice) || 0), 0) / 1000);
+      salesChartInst.data.datasets[0].data = [0, 0, 0, 0, 0, rentSum];
+      salesChartInst.update();
+
+      const a = inventoryData.filter(i => i.abc === 'A').length;
+      const b = inventoryData.filter(i => i.abc === 'B' || !i.abc).length;
+      const c = inventoryData.filter(i => i.abc === 'C').length;
+      const d = inventoryData.filter(i => i.qty > 0 && i.monthlyUsage === 0).length;
+      catChartInst.data.datasets[0].data = [a, b, c, d];
+      catChartInst.update();
+    }
+
+    checkAuth();
+    renderTables();
   </script>
 </body>
 </html>
