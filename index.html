@@ -661,28 +661,59 @@
     checkAuth();
     renderTables();
   </script>
-  <script type="module">
-  // Import the functions you need from the SDKs you need
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-  import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
-  // TODO: Add SDKs for Firebase products that you want to use
-  // https://firebase.google.com/docs/web/setup#available-libraries
+ <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
+  import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-  // Your web app's Firebase configuration
-  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
   const firebaseConfig = {
-    apiKey: "AIzaSyBuGjzZp-DUsTWJA7rMbs6XcXQYsz394Hk",
+    apiKey: "AIzaSyBuGjzzp-DUstwJA7rMbs6XcKQYsz394Hk",
     authDomain: "coffeeb2b-pro.firebaseapp.com",
     projectId: "coffeeb2b-pro",
-    storageBucket: "coffeeb2b-pro.firebasestorage.app",
+    storageBucket: "coffeeb2b-pro.appspot.com",
     messagingSenderId: "139566708597",
     appId: "1:139566708597:web:4574d7c5f43e721ddcc53c",
     measurementId: "G-TSR01D1K9C"
   };
-
-  // Initialize Firebase
   const app = initializeApp(firebaseConfig);
   const analytics = getAnalytics(app);
+  const db = getFirestore(app);
+  const DB_PATH = doc(db, 'TangaiB2BState', 'main');
+
+  window.saveAll = async () => {
+    try {
+      await setDoc(DB_PATH, {
+        inventoryData,
+        logisticsData,
+        equipmentData,
+        clientsAccounts,
+        salesDynamics,
+        updatedAt: Date.now()
+      }, { merge: true });
+      document.getElementById('syncStatus').textContent = 'Синхронизировано';
+    } catch (e) {
+      console.error('Ошибка сохранения:', e);
+    }
+  };
+
+  async function loadFromCloud() {
+    try {
+      const snap = await getDoc(DB_PATH);
+      if (snap.exists()) {
+        const d = snap.data();
+        inventoryData = d.inventoryData || [];
+        logisticsData = d.logisticsData || [];
+        equipmentData = d.equipmentData || [];
+        clientsAccounts = d.clientsAccounts || [];
+        salesDynamics = d.salesDynamics || { periods: [], categories: {} };
+        document.getElementById('syncStatus').textContent = 'Синхронизировано';
+        renderTables();
+      }
+    } catch (e) {
+      console.error('Ошибка загрузки:', e);
+    }
+  }
+  loadFromCloud();
 </script>
 </body>
 </html>
