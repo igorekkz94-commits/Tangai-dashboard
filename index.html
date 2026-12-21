@@ -201,7 +201,7 @@
     </main>
   </div>
 
-  <!-- МОДАЛКА ОБОРУДОВАНИЯ -->
+  <!-- МОДАЛКАОБОРУДОВАНИЯ -->
   <div id="equipModal" class="modal-backdrop" onclick="if(event.target===this) closeEquipModal()">
     <div class="card w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-4">
       <div class="flex justify-between items-center">
@@ -258,7 +258,21 @@
   <div id="toast" class="toast">Сохранено</div>
 
   <script>
-    const ACCESS_CODE = '2026';
+    const ACCESS_CODE = '1311';
+    
+    // МЕСТО ДЛЯ НАСТРОЕК FIREBASE
+    // Чтобы включить синхронизацию, раскомментируйте строки ниже и вставьте данные из консоли Firebase
+    /*
+    const FIREBASE_CONFIG = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_ID",
+      appId: "YOUR_APP_ID"
+    };
+    */
+
     const AUTH_KEY = 'coffeeb2b_auth_ok';
     const INV_KEY = 'coffeeb2b_inventory_clean_v1';
     const LOG_KEY = 'coffeeb2b_logistics_clean_v1';
@@ -318,7 +332,6 @@
       return mapped;
     }
 
-    // ПАРСЕР ИЕРАРХИЧЕСКОЙ ВЫГРУЗКИ 1С «Динамика продаж»
     function parse1CSalesDynamics(aoa) {
       const monthsRx = /^(январ|феврал|март|апрел|май|июн|июл|август|сентябр|октябр|ноябр|декабр)[а-яё]*\s+\d{4}/i;
       const isNumText = s => /^[\d\s.,-]+$/.test(String(s || '').trim()) && String(s || '').trim() !== '';
@@ -358,7 +371,7 @@
           continue;
         }
 
-        if (isNumText(label)) continue; // пропускаем вложенные числовые строки (себестоимость/рентабельность)
+        if (isNumText(label)) continue;
 
         if (rev > 0) {
           categories[label] = (categories[label] || 0) + rev;
@@ -559,7 +572,6 @@
           const workbook = XLSX.read(data, { type: 'array' });
           const sheet = workbook.Sheets[workbook.SheetNames[0]];
 
-          // 1. Сначала пробуем распарсить как отчёт 1С «Динамика продаж»
           const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
           const dyn = parse1CSalesDynamics(aoa);
           if (dyn) {
@@ -571,7 +583,6 @@
             return;
           }
 
-          // 2. Иначе парсим как складскую таблицу
           const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
           inventoryData = rows.map(mapRussianHeaders).filter(r => r.name);
           saveAll();
